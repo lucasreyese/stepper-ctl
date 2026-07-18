@@ -1,0 +1,735 @@
+ARM GAS  /tmp/ccjhiMNP.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.eabi_attribute 27, 1
+   3              		.eabi_attribute 28, 1
+   4              		.eabi_attribute 20, 1
+   5              		.eabi_attribute 21, 1
+   6              		.eabi_attribute 23, 3
+   7              		.eabi_attribute 24, 1
+   8              		.eabi_attribute 25, 1
+   9              		.eabi_attribute 26, 1
+  10              		.eabi_attribute 30, 1
+  11              		.eabi_attribute 34, 1
+  12              		.eabi_attribute 18, 4
+  13              		.file	"tmc5160.c"
+  14              		.text
+  15              	.Ltext0:
+  16              		.cfi_sections	.debug_frame
+  17              		.section	.text.tmc5160_xfer,"ax",%progbits
+  18              		.align	1
+  19              		.arch armv7e-m
+  20              		.syntax unified
+  21              		.thumb
+  22              		.thumb_func
+  23              		.fpu fpv4-sp-d16
+  25              	tmc5160_xfer:
+  26              	.LVL0:
+  27              	.LFB134:
+  28              		.file 1 "Core/Src/tmc5160.c"
+   1:Core/Src/tmc5160.c **** /**
+   2:Core/Src/tmc5160.c ****   ******************************************************************************
+   3:Core/Src/tmc5160.c ****   * @file    tmc5160.c
+   4:Core/Src/tmc5160.c ****   * @brief   Minimal TMC5160 SPI driver implementation
+   5:Core/Src/tmc5160.c ****   ******************************************************************************
+   6:Core/Src/tmc5160.c ****   */
+   7:Core/Src/tmc5160.c **** 
+   8:Core/Src/tmc5160.c **** #include "tmc5160.h"
+   9:Core/Src/tmc5160.c **** #include "main.h"
+  10:Core/Src/tmc5160.c **** 
+  11:Core/Src/tmc5160.c **** extern SPI_HandleTypeDef hspi1;
+  12:Core/Src/tmc5160.c **** 
+  13:Core/Src/tmc5160.c **** #define TMC_SPI_TIMEOUT_MS  10
+  14:Core/Src/tmc5160.c **** 
+  15:Core/Src/tmc5160.c **** /* ------------------------------------------------------------------ */
+  16:Core/Src/tmc5160.c **** /* Low level: one 40-bit datagram, CSN framed                          */
+  17:Core/Src/tmc5160.c **** /* ------------------------------------------------------------------ */
+  18:Core/Src/tmc5160.c **** static uint8_t tmc5160_xfer(uint8_t addr, uint32_t data_in, uint32_t *data_out)
+  19:Core/Src/tmc5160.c **** {
+  29              		.loc 1 19 1 view -0
+  30              		.cfi_startproc
+  31              		@ args = 0, pretend = 0, frame = 16
+  32              		@ frame_needed = 0, uses_anonymous_args = 0
+  33              		.loc 1 19 1 is_stmt 0 view .LVU1
+  34 0000 30B5     		push	{r4, r5, lr}
+  35              	.LCFI0:
+  36              		.cfi_def_cfa_offset 12
+  37              		.cfi_offset 4, -12
+  38              		.cfi_offset 5, -8
+  39              		.cfi_offset 14, -4
+ARM GAS  /tmp/ccjhiMNP.s 			page 2
+
+
+  40 0002 87B0     		sub	sp, sp, #28
+  41              	.LCFI1:
+  42              		.cfi_def_cfa_offset 40
+  43 0004 1446     		mov	r4, r2
+  20:Core/Src/tmc5160.c ****   uint8_t tx[5];
+  44              		.loc 1 20 3 is_stmt 1 view .LVU2
+  21:Core/Src/tmc5160.c ****   uint8_t rx[5] = {0};
+  45              		.loc 1 21 3 view .LVU3
+  46              		.loc 1 21 11 is_stmt 0 view .LVU4
+  47 0006 0022     		movs	r2, #0
+  48              	.LVL1:
+  49              		.loc 1 21 11 view .LVU5
+  50 0008 0292     		str	r2, [sp, #8]
+  51 000a 8DF80C20 		strb	r2, [sp, #12]
+  22:Core/Src/tmc5160.c **** 
+  23:Core/Src/tmc5160.c ****   tx[0] = addr;
+  52              		.loc 1 23 3 is_stmt 1 view .LVU6
+  53              		.loc 1 23 9 is_stmt 0 view .LVU7
+  54 000e 8DF81000 		strb	r0, [sp, #16]
+  24:Core/Src/tmc5160.c ****   tx[1] = (uint8_t)(data_in >> 24);
+  55              		.loc 1 24 3 is_stmt 1 view .LVU8
+  56              		.loc 1 24 11 is_stmt 0 view .LVU9
+  57 0012 0B0E     		lsrs	r3, r1, #24
+  58              		.loc 1 24 9 view .LVU10
+  59 0014 8DF81130 		strb	r3, [sp, #17]
+  25:Core/Src/tmc5160.c ****   tx[2] = (uint8_t)(data_in >> 16);
+  60              		.loc 1 25 3 is_stmt 1 view .LVU11
+  61              		.loc 1 25 11 is_stmt 0 view .LVU12
+  62 0018 C1F30743 		ubfx	r3, r1, #16, #8
+  63              		.loc 1 25 9 view .LVU13
+  64 001c 8DF81230 		strb	r3, [sp, #18]
+  26:Core/Src/tmc5160.c ****   tx[3] = (uint8_t)(data_in >> 8);
+  65              		.loc 1 26 3 is_stmt 1 view .LVU14
+  66              		.loc 1 26 11 is_stmt 0 view .LVU15
+  67 0020 C1F30723 		ubfx	r3, r1, #8, #8
+  68              		.loc 1 26 9 view .LVU16
+  69 0024 8DF81330 		strb	r3, [sp, #19]
+  27:Core/Src/tmc5160.c ****   tx[4] = (uint8_t)(data_in);
+  70              		.loc 1 27 3 is_stmt 1 view .LVU17
+  71              		.loc 1 27 9 is_stmt 0 view .LVU18
+  72 0028 8DF81410 		strb	r1, [sp, #20]
+  28:Core/Src/tmc5160.c **** 
+  29:Core/Src/tmc5160.c ****   HAL_GPIO_WritePin(TMC_CSN_GPIO_Port, TMC_CSN_Pin, GPIO_PIN_RESET);
+  73              		.loc 1 29 3 is_stmt 1 view .LVU19
+  74 002c 124D     		ldr	r5, .L4
+  75 002e 8021     		movs	r1, #128
+  76              	.LVL2:
+  77              		.loc 1 29 3 is_stmt 0 view .LVU20
+  78 0030 2846     		mov	r0, r5
+  79              	.LVL3:
+  80              		.loc 1 29 3 view .LVU21
+  81 0032 FFF7FEFF 		bl	HAL_GPIO_WritePin
+  82              	.LVL4:
+  30:Core/Src/tmc5160.c ****   HAL_SPI_TransmitReceive(&hspi1, tx, rx, sizeof(tx), TMC_SPI_TIMEOUT_MS);
+  83              		.loc 1 30 3 is_stmt 1 view .LVU22
+  84 0036 0A23     		movs	r3, #10
+  85 0038 0093     		str	r3, [sp]
+ARM GAS  /tmp/ccjhiMNP.s 			page 3
+
+
+  86 003a 0523     		movs	r3, #5
+  87 003c 02AA     		add	r2, sp, #8
+  88 003e 04A9     		add	r1, sp, #16
+  89 0040 0E48     		ldr	r0, .L4+4
+  90 0042 FFF7FEFF 		bl	HAL_SPI_TransmitReceive
+  91              	.LVL5:
+  31:Core/Src/tmc5160.c ****   HAL_GPIO_WritePin(TMC_CSN_GPIO_Port, TMC_CSN_Pin, GPIO_PIN_SET);
+  92              		.loc 1 31 3 view .LVU23
+  93 0046 0122     		movs	r2, #1
+  94 0048 8021     		movs	r1, #128
+  95 004a 2846     		mov	r0, r5
+  96 004c FFF7FEFF 		bl	HAL_GPIO_WritePin
+  97              	.LVL6:
+  32:Core/Src/tmc5160.c **** 
+  33:Core/Src/tmc5160.c ****   if (data_out != NULL)
+  98              		.loc 1 33 3 view .LVU24
+  99              		.loc 1 33 6 is_stmt 0 view .LVU25
+ 100 0050 74B1     		cbz	r4, .L2
+  34:Core/Src/tmc5160.c ****   {
+  35:Core/Src/tmc5160.c ****     *data_out = ((uint32_t)rx[1] << 24) | ((uint32_t)rx[2] << 16) |
+ 101              		.loc 1 35 5 is_stmt 1 view .LVU26
+ 102              		.loc 1 35 30 is_stmt 0 view .LVU27
+ 103 0052 9DF80920 		ldrb	r2, [sp, #9]	@ zero_extendqisi2
+ 104              		.loc 1 35 56 view .LVU28
+ 105 0056 9DF80A30 		ldrb	r3, [sp, #10]	@ zero_extendqisi2
+ 106              		.loc 1 35 60 view .LVU29
+ 107 005a 1B04     		lsls	r3, r3, #16
+ 108              		.loc 1 35 41 view .LVU30
+ 109 005c 43EA0263 		orr	r3, r3, r2, lsl #24
+  36:Core/Src/tmc5160.c ****                 ((uint32_t)rx[3] << 8)  |  (uint32_t)rx[4];
+ 110              		.loc 1 36 30 view .LVU31
+ 111 0060 9DF80B20 		ldrb	r2, [sp, #11]	@ zero_extendqisi2
+  35:Core/Src/tmc5160.c ****                 ((uint32_t)rx[3] << 8)  |  (uint32_t)rx[4];
+ 112              		.loc 1 35 67 view .LVU32
+ 113 0064 43EA0223 		orr	r3, r3, r2, lsl #8
+ 114              		.loc 1 36 56 view .LVU33
+ 115 0068 9DF80C20 		ldrb	r2, [sp, #12]	@ zero_extendqisi2
+ 116              		.loc 1 36 41 view .LVU34
+ 117 006c 1343     		orrs	r3, r3, r2
+  35:Core/Src/tmc5160.c ****                 ((uint32_t)rx[3] << 8)  |  (uint32_t)rx[4];
+ 118              		.loc 1 35 15 view .LVU35
+ 119 006e 2360     		str	r3, [r4]
+ 120              	.L2:
+  37:Core/Src/tmc5160.c ****   }
+  38:Core/Src/tmc5160.c ****   return rx[0]; /* SPI status byte */
+ 121              		.loc 1 38 3 is_stmt 1 view .LVU36
+  39:Core/Src/tmc5160.c **** }
+ 122              		.loc 1 39 1 is_stmt 0 view .LVU37
+ 123 0070 9DF80800 		ldrb	r0, [sp, #8]	@ zero_extendqisi2
+ 124 0074 07B0     		add	sp, sp, #28
+ 125              	.LCFI2:
+ 126              		.cfi_def_cfa_offset 12
+ 127              		@ sp needed
+ 128 0076 30BD     		pop	{r4, r5, pc}
+ 129              	.LVL7:
+ 130              	.L5:
+ 131              		.loc 1 39 1 view .LVU38
+ARM GAS  /tmp/ccjhiMNP.s 			page 4
+
+
+ 132              		.align	2
+ 133              	.L4:
+ 134 0078 00080240 		.word	1073874944
+ 135 007c 00000000 		.word	hspi1
+ 136              		.cfi_endproc
+ 137              	.LFE134:
+ 139              		.section	.text.tmc5160_write,"ax",%progbits
+ 140              		.align	1
+ 141              		.global	tmc5160_write
+ 142              		.syntax unified
+ 143              		.thumb
+ 144              		.thumb_func
+ 145              		.fpu fpv4-sp-d16
+ 147              	tmc5160_write:
+ 148              	.LVL8:
+ 149              	.LFB135:
+  40:Core/Src/tmc5160.c **** 
+  41:Core/Src/tmc5160.c **** uint8_t tmc5160_write(uint8_t reg, uint32_t value)
+  42:Core/Src/tmc5160.c **** {
+ 150              		.loc 1 42 1 is_stmt 1 view -0
+ 151              		.cfi_startproc
+ 152              		@ args = 0, pretend = 0, frame = 0
+ 153              		@ frame_needed = 0, uses_anonymous_args = 0
+ 154              		.loc 1 42 1 is_stmt 0 view .LVU40
+ 155 0000 08B5     		push	{r3, lr}
+ 156              	.LCFI3:
+ 157              		.cfi_def_cfa_offset 8
+ 158              		.cfi_offset 3, -8
+ 159              		.cfi_offset 14, -4
+  43:Core/Src/tmc5160.c ****   return tmc5160_xfer(reg | TMC5160_WRITE_FLAG, value, NULL);
+ 160              		.loc 1 43 3 is_stmt 1 view .LVU41
+ 161              		.loc 1 43 10 is_stmt 0 view .LVU42
+ 162 0002 0022     		movs	r2, #0
+ 163 0004 40F08000 		orr	r0, r0, #128
+ 164              	.LVL9:
+ 165              		.loc 1 43 10 view .LVU43
+ 166 0008 FFF7FEFF 		bl	tmc5160_xfer
+ 167              	.LVL10:
+  44:Core/Src/tmc5160.c **** }
+ 168              		.loc 1 44 1 view .LVU44
+ 169 000c 08BD     		pop	{r3, pc}
+ 170              		.cfi_endproc
+ 171              	.LFE135:
+ 173              		.section	.text.tmc5160_read,"ax",%progbits
+ 174              		.align	1
+ 175              		.global	tmc5160_read
+ 176              		.syntax unified
+ 177              		.thumb
+ 178              		.thumb_func
+ 179              		.fpu fpv4-sp-d16
+ 181              	tmc5160_read:
+ 182              	.LVL11:
+ 183              	.LFB136:
+  45:Core/Src/tmc5160.c **** 
+  46:Core/Src/tmc5160.c **** uint32_t tmc5160_read(uint8_t reg, uint8_t *spi_status)
+  47:Core/Src/tmc5160.c **** {
+ 184              		.loc 1 47 1 is_stmt 1 view -0
+ARM GAS  /tmp/ccjhiMNP.s 			page 5
+
+
+ 185              		.cfi_startproc
+ 186              		@ args = 0, pretend = 0, frame = 8
+ 187              		@ frame_needed = 0, uses_anonymous_args = 0
+ 188              		.loc 1 47 1 is_stmt 0 view .LVU46
+ 189 0000 70B5     		push	{r4, r5, r6, lr}
+ 190              	.LCFI4:
+ 191              		.cfi_def_cfa_offset 16
+ 192              		.cfi_offset 4, -16
+ 193              		.cfi_offset 5, -12
+ 194              		.cfi_offset 6, -8
+ 195              		.cfi_offset 14, -4
+ 196 0002 82B0     		sub	sp, sp, #8
+ 197              	.LCFI5:
+ 198              		.cfi_def_cfa_offset 24
+ 199 0004 0E46     		mov	r6, r1
+  48:Core/Src/tmc5160.c ****   uint32_t value = 0;
+ 200              		.loc 1 48 3 is_stmt 1 view .LVU47
+ 201              		.loc 1 48 12 is_stmt 0 view .LVU48
+ 202 0006 0025     		movs	r5, #0
+ 203 0008 0195     		str	r5, [sp, #4]
+  49:Core/Src/tmc5160.c ****   uint8_t status;
+ 204              		.loc 1 49 3 is_stmt 1 view .LVU49
+  50:Core/Src/tmc5160.c **** 
+  51:Core/Src/tmc5160.c ****   /* First datagram selects the register, second one clocks the data out */
+  52:Core/Src/tmc5160.c ****   tmc5160_xfer(reg & 0x7F, 0, NULL);
+ 205              		.loc 1 52 3 view .LVU50
+ 206 000a 00F07F04 		and	r4, r0, #127
+ 207 000e 2A46     		mov	r2, r5
+ 208 0010 2946     		mov	r1, r5
+ 209              	.LVL12:
+ 210              		.loc 1 52 3 is_stmt 0 view .LVU51
+ 211 0012 2046     		mov	r0, r4
+ 212              	.LVL13:
+ 213              		.loc 1 52 3 view .LVU52
+ 214 0014 FFF7FEFF 		bl	tmc5160_xfer
+ 215              	.LVL14:
+  53:Core/Src/tmc5160.c ****   status = tmc5160_xfer(reg & 0x7F, 0, &value);
+ 216              		.loc 1 53 3 is_stmt 1 view .LVU53
+ 217              		.loc 1 53 12 is_stmt 0 view .LVU54
+ 218 0018 01AA     		add	r2, sp, #4
+ 219 001a 2946     		mov	r1, r5
+ 220 001c 2046     		mov	r0, r4
+ 221 001e FFF7FEFF 		bl	tmc5160_xfer
+ 222              	.LVL15:
+  54:Core/Src/tmc5160.c **** 
+  55:Core/Src/tmc5160.c ****   if (spi_status != NULL)
+ 223              		.loc 1 55 3 is_stmt 1 view .LVU55
+ 224              		.loc 1 55 6 is_stmt 0 view .LVU56
+ 225 0022 06B1     		cbz	r6, .L9
+  56:Core/Src/tmc5160.c ****   {
+  57:Core/Src/tmc5160.c ****     *spi_status = status;
+ 226              		.loc 1 57 5 is_stmt 1 view .LVU57
+ 227              		.loc 1 57 17 is_stmt 0 view .LVU58
+ 228 0024 3070     		strb	r0, [r6]
+ 229              	.L9:
+  58:Core/Src/tmc5160.c ****   }
+  59:Core/Src/tmc5160.c ****   return value;
+ARM GAS  /tmp/ccjhiMNP.s 			page 6
+
+
+ 230              		.loc 1 59 3 is_stmt 1 view .LVU59
+  60:Core/Src/tmc5160.c **** }
+ 231              		.loc 1 60 1 is_stmt 0 view .LVU60
+ 232 0026 0198     		ldr	r0, [sp, #4]
+ 233              	.LVL16:
+ 234              		.loc 1 60 1 view .LVU61
+ 235 0028 02B0     		add	sp, sp, #8
+ 236              	.LCFI6:
+ 237              		.cfi_def_cfa_offset 16
+ 238              		@ sp needed
+ 239 002a 70BD     		pop	{r4, r5, r6, pc}
+ 240              		.loc 1 60 1 view .LVU62
+ 241              		.cfi_endproc
+ 242              	.LFE136:
+ 244              		.section	.text.tmc5160_enable,"ax",%progbits
+ 245              		.align	1
+ 246              		.global	tmc5160_enable
+ 247              		.syntax unified
+ 248              		.thumb
+ 249              		.thumb_func
+ 250              		.fpu fpv4-sp-d16
+ 252              	tmc5160_enable:
+ 253              	.LVL17:
+ 254              	.LFB137:
+  61:Core/Src/tmc5160.c **** 
+  62:Core/Src/tmc5160.c **** /* ------------------------------------------------------------------ */
+  63:Core/Src/tmc5160.c **** /* Driver setup                                                        */
+  64:Core/Src/tmc5160.c **** /* ------------------------------------------------------------------ */
+  65:Core/Src/tmc5160.c **** void tmc5160_enable(uint8_t on)
+  66:Core/Src/tmc5160.c **** {
+ 255              		.loc 1 66 1 is_stmt 1 view -0
+ 256              		.cfi_startproc
+ 257              		@ args = 0, pretend = 0, frame = 0
+ 258              		@ frame_needed = 0, uses_anonymous_args = 0
+ 259              		.loc 1 66 1 is_stmt 0 view .LVU64
+ 260 0000 08B5     		push	{r3, lr}
+ 261              	.LCFI7:
+ 262              		.cfi_def_cfa_offset 8
+ 263              		.cfi_offset 3, -8
+ 264              		.cfi_offset 14, -4
+  67:Core/Src/tmc5160.c ****   /* DRV_ENN is active low: low = power stage enabled */
+  68:Core/Src/tmc5160.c ****   HAL_GPIO_WritePin(TMC_ENN_GPIO_Port, TMC_ENN_Pin,
+ 265              		.loc 1 68 3 is_stmt 1 view .LVU65
+ 266 0002 B0FA80F2 		clz	r2, r0
+ 267 0006 5209     		lsrs	r2, r2, #5
+ 268 0008 4021     		movs	r1, #64
+ 269 000a 0248     		ldr	r0, .L13
+ 270              	.LVL18:
+ 271              		.loc 1 68 3 is_stmt 0 view .LVU66
+ 272 000c FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 273              	.LVL19:
+  69:Core/Src/tmc5160.c ****                     on ? GPIO_PIN_RESET : GPIO_PIN_SET);
+  70:Core/Src/tmc5160.c **** }
+ 274              		.loc 1 70 1 view .LVU67
+ 275 0010 08BD     		pop	{r3, pc}
+ 276              	.L14:
+ 277 0012 00BF     		.align	2
+ARM GAS  /tmp/ccjhiMNP.s 			page 7
+
+
+ 278              	.L13:
+ 279 0014 00040240 		.word	1073873920
+ 280              		.cfi_endproc
+ 281              	.LFE137:
+ 283              		.section	.text.tmc5160_init,"ax",%progbits
+ 284              		.align	1
+ 285              		.global	tmc5160_init
+ 286              		.syntax unified
+ 287              		.thumb
+ 288              		.thumb_func
+ 289              		.fpu fpv4-sp-d16
+ 291              	tmc5160_init:
+ 292              	.LFB138:
+  71:Core/Src/tmc5160.c **** 
+  72:Core/Src/tmc5160.c **** HAL_StatusTypeDef tmc5160_init(void)
+  73:Core/Src/tmc5160.c **** {
+ 293              		.loc 1 73 1 is_stmt 1 view -0
+ 294              		.cfi_startproc
+ 295              		@ args = 0, pretend = 0, frame = 0
+ 296              		@ frame_needed = 0, uses_anonymous_args = 0
+ 297 0000 08B5     		push	{r3, lr}
+ 298              	.LCFI8:
+ 299              		.cfi_def_cfa_offset 8
+ 300              		.cfi_offset 3, -8
+ 301              		.cfi_offset 14, -4
+  74:Core/Src/tmc5160.c ****   /* Sanity check: IOIN bits 31:24 must read the chip version (0x30) */
+  75:Core/Src/tmc5160.c ****   uint32_t ioin = tmc5160_read(TMC5160_REG_IOIN, NULL);
+ 302              		.loc 1 75 3 view .LVU69
+ 303              		.loc 1 75 19 is_stmt 0 view .LVU70
+ 304 0002 0021     		movs	r1, #0
+ 305 0004 0420     		movs	r0, #4
+ 306 0006 FFF7FEFF 		bl	tmc5160_read
+ 307              	.LVL20:
+  76:Core/Src/tmc5160.c ****   if ((ioin >> 24) != TMC5160_VERSION)
+ 308              		.loc 1 76 3 is_stmt 1 view .LVU71
+ 309              		.loc 1 76 13 is_stmt 0 view .LVU72
+ 310 000a 000E     		lsrs	r0, r0, #24
+ 311              	.LVL21:
+ 312              		.loc 1 76 6 view .LVU73
+ 313 000c 3028     		cmp	r0, #48
+ 314 000e 01D0     		beq	.L19
+  77:Core/Src/tmc5160.c ****   {
+  78:Core/Src/tmc5160.c ****     return HAL_ERROR;
+ 315              		.loc 1 78 12 view .LVU74
+ 316 0010 0120     		movs	r0, #1
+ 317              	.L16:
+  79:Core/Src/tmc5160.c ****   }
+  80:Core/Src/tmc5160.c **** 
+  81:Core/Src/tmc5160.c ****   /* Clear reset / error flags (write 1 to clear) */
+  82:Core/Src/tmc5160.c ****   tmc5160_write(TMC5160_REG_GSTAT, 0x07);
+  83:Core/Src/tmc5160.c **** 
+  84:Core/Src/tmc5160.c ****   /* GCONF: defaults, spreadCycle mode */
+  85:Core/Src/tmc5160.c ****   tmc5160_write(TMC5160_REG_GCONF, 0x00000000);
+  86:Core/Src/tmc5160.c **** 
+  87:Core/Src/tmc5160.c ****   /* CHOPCONF: TOFF=3, HSTRT=4, HEND=1, TBL=2, 256 microsteps, spreadCycle */
+  88:Core/Src/tmc5160.c ****   tmc5160_write(TMC5160_REG_CHOPCONF, 0x000100C3);
+  89:Core/Src/tmc5160.c **** 
+ARM GAS  /tmp/ccjhiMNP.s 			page 8
+
+
+  90:Core/Src/tmc5160.c ****   /* Motor current.
+  91:Core/Src/tmc5160.c ****    * GLOBALSCALER scales the full-scale current (256 = 100%). 128 = 50% is a
+  92:Core/Src/tmc5160.c ****    * safe starting point on typical breakout boards - raise it once the motor
+  93:Core/Src/tmc5160.c ****    * moves reliably and you know your motor's current rating.
+  94:Core/Src/tmc5160.c ****    * IHOLD_IRUN: IHOLDDELAY=6, IRUN=16/31, IHOLD=4/31 */
+  95:Core/Src/tmc5160.c ****   tmc5160_write(TMC5160_REG_GLOBALSCALER, 128);
+  96:Core/Src/tmc5160.c ****   tmc5160_write(TMC5160_REG_IHOLD_IRUN, (6u << 16) | (16u << 8) | 4u);
+  97:Core/Src/tmc5160.c ****   tmc5160_write(TMC5160_REG_TPOWERDOWN, 10);
+  98:Core/Src/tmc5160.c **** 
+  99:Core/Src/tmc5160.c ****   /* Ramp generator: trapezoid with a gentle start segment.
+ 100:Core/Src/tmc5160.c ****    * Velocity unit is ~0.715 usteps/s per LSB at the internal ~12 MHz clock,
+ 101:Core/Src/tmc5160.c ****    * so VMAX=150000 is roughly 2 revs/s at 256 usteps on a 200-step motor. */
+ 102:Core/Src/tmc5160.c ****   tmc5160_write(TMC5160_REG_VSTART, 0);
+ 103:Core/Src/tmc5160.c ****   tmc5160_write(TMC5160_REG_A1,     1000);
+ 104:Core/Src/tmc5160.c ****   tmc5160_write(TMC5160_REG_V1,     50000);
+ 105:Core/Src/tmc5160.c ****   tmc5160_write(TMC5160_REG_AMAX,   500);
+ 106:Core/Src/tmc5160.c ****   tmc5160_write(TMC5160_REG_VMAX,   150000);
+ 107:Core/Src/tmc5160.c ****   tmc5160_write(TMC5160_REG_DMAX,   700);
+ 108:Core/Src/tmc5160.c ****   tmc5160_write(TMC5160_REG_D1,     1400);
+ 109:Core/Src/tmc5160.c ****   tmc5160_write(TMC5160_REG_VSTOP,  10);
+ 110:Core/Src/tmc5160.c **** 
+ 111:Core/Src/tmc5160.c ****   /* Position mode, current position = target = 0 */
+ 112:Core/Src/tmc5160.c ****   tmc5160_write(TMC5160_REG_RAMPMODE, TMC5160_MODE_POSITION);
+ 113:Core/Src/tmc5160.c ****   tmc5160_write(TMC5160_REG_XACTUAL,  0);
+ 114:Core/Src/tmc5160.c ****   tmc5160_write(TMC5160_REG_XTARGET,  0);
+ 115:Core/Src/tmc5160.c **** 
+ 116:Core/Src/tmc5160.c ****   tmc5160_enable(1);
+ 117:Core/Src/tmc5160.c ****   return HAL_OK;
+ 118:Core/Src/tmc5160.c **** }
+ 318              		.loc 1 118 1 view .LVU75
+ 319 0012 08BD     		pop	{r3, pc}
+ 320              	.L19:
+  82:Core/Src/tmc5160.c **** 
+ 321              		.loc 1 82 3 is_stmt 1 view .LVU76
+ 322 0014 0721     		movs	r1, #7
+ 323 0016 0120     		movs	r0, #1
+ 324 0018 FFF7FEFF 		bl	tmc5160_write
+ 325              	.LVL22:
+  85:Core/Src/tmc5160.c **** 
+ 326              		.loc 1 85 3 view .LVU77
+ 327 001c 0021     		movs	r1, #0
+ 328 001e 0846     		mov	r0, r1
+ 329 0020 FFF7FEFF 		bl	tmc5160_write
+ 330              	.LVL23:
+  88:Core/Src/tmc5160.c **** 
+ 331              		.loc 1 88 3 view .LVU78
+ 332 0024 2249     		ldr	r1, .L20
+ 333 0026 6C20     		movs	r0, #108
+ 334 0028 FFF7FEFF 		bl	tmc5160_write
+ 335              	.LVL24:
+  95:Core/Src/tmc5160.c ****   tmc5160_write(TMC5160_REG_IHOLD_IRUN, (6u << 16) | (16u << 8) | 4u);
+ 336              		.loc 1 95 3 view .LVU79
+ 337 002c 8021     		movs	r1, #128
+ 338 002e 0B20     		movs	r0, #11
+ 339 0030 FFF7FEFF 		bl	tmc5160_write
+ 340              	.LVL25:
+  96:Core/Src/tmc5160.c ****   tmc5160_write(TMC5160_REG_TPOWERDOWN, 10);
+ARM GAS  /tmp/ccjhiMNP.s 			page 9
+
+
+ 341              		.loc 1 96 3 view .LVU80
+ 342 0034 1F49     		ldr	r1, .L20+4
+ 343 0036 1020     		movs	r0, #16
+ 344 0038 FFF7FEFF 		bl	tmc5160_write
+ 345              	.LVL26:
+  97:Core/Src/tmc5160.c **** 
+ 346              		.loc 1 97 3 view .LVU81
+ 347 003c 0A21     		movs	r1, #10
+ 348 003e 1120     		movs	r0, #17
+ 349 0040 FFF7FEFF 		bl	tmc5160_write
+ 350              	.LVL27:
+ 102:Core/Src/tmc5160.c ****   tmc5160_write(TMC5160_REG_A1,     1000);
+ 351              		.loc 1 102 3 view .LVU82
+ 352 0044 0021     		movs	r1, #0
+ 353 0046 2320     		movs	r0, #35
+ 354 0048 FFF7FEFF 		bl	tmc5160_write
+ 355              	.LVL28:
+ 103:Core/Src/tmc5160.c ****   tmc5160_write(TMC5160_REG_V1,     50000);
+ 356              		.loc 1 103 3 view .LVU83
+ 357 004c 4FF47A71 		mov	r1, #1000
+ 358 0050 2420     		movs	r0, #36
+ 359 0052 FFF7FEFF 		bl	tmc5160_write
+ 360              	.LVL29:
+ 104:Core/Src/tmc5160.c ****   tmc5160_write(TMC5160_REG_AMAX,   500);
+ 361              		.loc 1 104 3 view .LVU84
+ 362 0056 4CF25031 		movw	r1, #50000
+ 363 005a 2520     		movs	r0, #37
+ 364 005c FFF7FEFF 		bl	tmc5160_write
+ 365              	.LVL30:
+ 105:Core/Src/tmc5160.c ****   tmc5160_write(TMC5160_REG_VMAX,   150000);
+ 366              		.loc 1 105 3 view .LVU85
+ 367 0060 4FF4FA71 		mov	r1, #500
+ 368 0064 2620     		movs	r0, #38
+ 369 0066 FFF7FEFF 		bl	tmc5160_write
+ 370              	.LVL31:
+ 106:Core/Src/tmc5160.c ****   tmc5160_write(TMC5160_REG_DMAX,   700);
+ 371              		.loc 1 106 3 view .LVU86
+ 372 006a 1349     		ldr	r1, .L20+8
+ 373 006c 2720     		movs	r0, #39
+ 374 006e FFF7FEFF 		bl	tmc5160_write
+ 375              	.LVL32:
+ 107:Core/Src/tmc5160.c ****   tmc5160_write(TMC5160_REG_D1,     1400);
+ 376              		.loc 1 107 3 view .LVU87
+ 377 0072 4FF42F71 		mov	r1, #700
+ 378 0076 2820     		movs	r0, #40
+ 379 0078 FFF7FEFF 		bl	tmc5160_write
+ 380              	.LVL33:
+ 108:Core/Src/tmc5160.c ****   tmc5160_write(TMC5160_REG_VSTOP,  10);
+ 381              		.loc 1 108 3 view .LVU88
+ 382 007c 4FF4AF61 		mov	r1, #1400
+ 383 0080 2A20     		movs	r0, #42
+ 384 0082 FFF7FEFF 		bl	tmc5160_write
+ 385              	.LVL34:
+ 109:Core/Src/tmc5160.c **** 
+ 386              		.loc 1 109 3 view .LVU89
+ 387 0086 0A21     		movs	r1, #10
+ 388 0088 2B20     		movs	r0, #43
+ARM GAS  /tmp/ccjhiMNP.s 			page 10
+
+
+ 389 008a FFF7FEFF 		bl	tmc5160_write
+ 390              	.LVL35:
+ 112:Core/Src/tmc5160.c ****   tmc5160_write(TMC5160_REG_XACTUAL,  0);
+ 391              		.loc 1 112 3 view .LVU90
+ 392 008e 0021     		movs	r1, #0
+ 393 0090 2020     		movs	r0, #32
+ 394 0092 FFF7FEFF 		bl	tmc5160_write
+ 395              	.LVL36:
+ 113:Core/Src/tmc5160.c ****   tmc5160_write(TMC5160_REG_XTARGET,  0);
+ 396              		.loc 1 113 3 view .LVU91
+ 397 0096 0021     		movs	r1, #0
+ 398 0098 2120     		movs	r0, #33
+ 399 009a FFF7FEFF 		bl	tmc5160_write
+ 400              	.LVL37:
+ 114:Core/Src/tmc5160.c **** 
+ 401              		.loc 1 114 3 view .LVU92
+ 402 009e 0021     		movs	r1, #0
+ 403 00a0 2D20     		movs	r0, #45
+ 404 00a2 FFF7FEFF 		bl	tmc5160_write
+ 405              	.LVL38:
+ 116:Core/Src/tmc5160.c ****   return HAL_OK;
+ 406              		.loc 1 116 3 view .LVU93
+ 407 00a6 0120     		movs	r0, #1
+ 408 00a8 FFF7FEFF 		bl	tmc5160_enable
+ 409              	.LVL39:
+ 117:Core/Src/tmc5160.c **** }
+ 410              		.loc 1 117 3 view .LVU94
+ 117:Core/Src/tmc5160.c **** }
+ 411              		.loc 1 117 10 is_stmt 0 view .LVU95
+ 412 00ac 0020     		movs	r0, #0
+ 413 00ae B0E7     		b	.L16
+ 414              	.L21:
+ 415              		.align	2
+ 416              	.L20:
+ 417 00b0 C3000100 		.word	65731
+ 418 00b4 04100600 		.word	397316
+ 419 00b8 F0490200 		.word	150000
+ 420              		.cfi_endproc
+ 421              	.LFE138:
+ 423              		.section	.text.tmc5160_move_to,"ax",%progbits
+ 424              		.align	1
+ 425              		.global	tmc5160_move_to
+ 426              		.syntax unified
+ 427              		.thumb
+ 428              		.thumb_func
+ 429              		.fpu fpv4-sp-d16
+ 431              	tmc5160_move_to:
+ 432              	.LVL40:
+ 433              	.LFB139:
+ 119:Core/Src/tmc5160.c **** 
+ 120:Core/Src/tmc5160.c **** /* ------------------------------------------------------------------ */
+ 121:Core/Src/tmc5160.c **** /* Motion                                                              */
+ 122:Core/Src/tmc5160.c **** /* ------------------------------------------------------------------ */
+ 123:Core/Src/tmc5160.c **** void tmc5160_move_to(int32_t position)
+ 124:Core/Src/tmc5160.c **** {
+ 434              		.loc 1 124 1 is_stmt 1 view -0
+ 435              		.cfi_startproc
+ARM GAS  /tmp/ccjhiMNP.s 			page 11
+
+
+ 436              		@ args = 0, pretend = 0, frame = 0
+ 437              		@ frame_needed = 0, uses_anonymous_args = 0
+ 438              		.loc 1 124 1 is_stmt 0 view .LVU97
+ 439 0000 08B5     		push	{r3, lr}
+ 440              	.LCFI9:
+ 441              		.cfi_def_cfa_offset 8
+ 442              		.cfi_offset 3, -8
+ 443              		.cfi_offset 14, -4
+ 444 0002 0146     		mov	r1, r0
+ 125:Core/Src/tmc5160.c ****   tmc5160_write(TMC5160_REG_XTARGET, (uint32_t)position);
+ 445              		.loc 1 125 3 is_stmt 1 view .LVU98
+ 446 0004 2D20     		movs	r0, #45
+ 447              	.LVL41:
+ 448              		.loc 1 125 3 is_stmt 0 view .LVU99
+ 449 0006 FFF7FEFF 		bl	tmc5160_write
+ 450              	.LVL42:
+ 126:Core/Src/tmc5160.c **** }
+ 451              		.loc 1 126 1 view .LVU100
+ 452 000a 08BD     		pop	{r3, pc}
+ 453              		.cfi_endproc
+ 454              	.LFE139:
+ 456              		.section	.text.tmc5160_get_position,"ax",%progbits
+ 457              		.align	1
+ 458              		.global	tmc5160_get_position
+ 459              		.syntax unified
+ 460              		.thumb
+ 461              		.thumb_func
+ 462              		.fpu fpv4-sp-d16
+ 464              	tmc5160_get_position:
+ 465              	.LFB140:
+ 127:Core/Src/tmc5160.c **** 
+ 128:Core/Src/tmc5160.c **** int32_t tmc5160_get_position(void)
+ 129:Core/Src/tmc5160.c **** {
+ 466              		.loc 1 129 1 is_stmt 1 view -0
+ 467              		.cfi_startproc
+ 468              		@ args = 0, pretend = 0, frame = 0
+ 469              		@ frame_needed = 0, uses_anonymous_args = 0
+ 470 0000 08B5     		push	{r3, lr}
+ 471              	.LCFI10:
+ 472              		.cfi_def_cfa_offset 8
+ 473              		.cfi_offset 3, -8
+ 474              		.cfi_offset 14, -4
+ 130:Core/Src/tmc5160.c ****   return (int32_t)tmc5160_read(TMC5160_REG_XACTUAL, NULL);
+ 475              		.loc 1 130 3 view .LVU102
+ 476              		.loc 1 130 19 is_stmt 0 view .LVU103
+ 477 0002 0021     		movs	r1, #0
+ 478 0004 2120     		movs	r0, #33
+ 479 0006 FFF7FEFF 		bl	tmc5160_read
+ 480              	.LVL43:
+ 131:Core/Src/tmc5160.c **** }
+ 481              		.loc 1 131 1 view .LVU104
+ 482 000a 08BD     		pop	{r3, pc}
+ 483              		.cfi_endproc
+ 484              	.LFE140:
+ 486              		.section	.text.tmc5160_position_reached,"ax",%progbits
+ 487              		.align	1
+ 488              		.global	tmc5160_position_reached
+ARM GAS  /tmp/ccjhiMNP.s 			page 12
+
+
+ 489              		.syntax unified
+ 490              		.thumb
+ 491              		.thumb_func
+ 492              		.fpu fpv4-sp-d16
+ 494              	tmc5160_position_reached:
+ 495              	.LFB141:
+ 132:Core/Src/tmc5160.c **** 
+ 133:Core/Src/tmc5160.c **** uint8_t tmc5160_position_reached(void)
+ 134:Core/Src/tmc5160.c **** {
+ 496              		.loc 1 134 1 is_stmt 1 view -0
+ 497              		.cfi_startproc
+ 498              		@ args = 0, pretend = 0, frame = 0
+ 499              		@ frame_needed = 0, uses_anonymous_args = 0
+ 500 0000 08B5     		push	{r3, lr}
+ 501              	.LCFI11:
+ 502              		.cfi_def_cfa_offset 8
+ 503              		.cfi_offset 3, -8
+ 504              		.cfi_offset 14, -4
+ 135:Core/Src/tmc5160.c ****   uint32_t ramp_stat = tmc5160_read(TMC5160_REG_RAMP_STAT, NULL);
+ 505              		.loc 1 135 3 view .LVU106
+ 506              		.loc 1 135 24 is_stmt 0 view .LVU107
+ 507 0002 0021     		movs	r1, #0
+ 508 0004 3520     		movs	r0, #53
+ 509 0006 FFF7FEFF 		bl	tmc5160_read
+ 510              	.LVL44:
+ 136:Core/Src/tmc5160.c ****   return (ramp_stat & TMC5160_RS_POSITION_REACHED) ? 1 : 0;
+ 511              		.loc 1 136 3 is_stmt 1 view .LVU108
+ 137:Core/Src/tmc5160.c **** }
+ 512              		.loc 1 137 1 is_stmt 0 view .LVU109
+ 513 000a C0F34020 		ubfx	r0, r0, #9, #1
+ 514              	.LVL45:
+ 515              		.loc 1 137 1 view .LVU110
+ 516 000e 08BD     		pop	{r3, pc}
+ 517              		.cfi_endproc
+ 518              	.LFE141:
+ 520              		.text
+ 521              	.Letext0:
+ 522              		.file 2 "/usr/lib/gcc/arm-none-eabi/10.3.1/include/stdint.h"
+ 523              		.file 3 "Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f446xx.h"
+ 524              		.file 4 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_def.h"
+ 525              		.file 5 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_gpio.h"
+ 526              		.file 6 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_dma.h"
+ 527              		.file 7 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_spi.h"
+ARM GAS  /tmp/ccjhiMNP.s 			page 13
+
+
+DEFINED SYMBOLS
+                            *ABS*:0000000000000000 tmc5160.c
+     /tmp/ccjhiMNP.s:18     .text.tmc5160_xfer:0000000000000000 $t
+     /tmp/ccjhiMNP.s:25     .text.tmc5160_xfer:0000000000000000 tmc5160_xfer
+     /tmp/ccjhiMNP.s:134    .text.tmc5160_xfer:0000000000000078 $d
+     /tmp/ccjhiMNP.s:140    .text.tmc5160_write:0000000000000000 $t
+     /tmp/ccjhiMNP.s:147    .text.tmc5160_write:0000000000000000 tmc5160_write
+     /tmp/ccjhiMNP.s:174    .text.tmc5160_read:0000000000000000 $t
+     /tmp/ccjhiMNP.s:181    .text.tmc5160_read:0000000000000000 tmc5160_read
+     /tmp/ccjhiMNP.s:245    .text.tmc5160_enable:0000000000000000 $t
+     /tmp/ccjhiMNP.s:252    .text.tmc5160_enable:0000000000000000 tmc5160_enable
+     /tmp/ccjhiMNP.s:279    .text.tmc5160_enable:0000000000000014 $d
+     /tmp/ccjhiMNP.s:284    .text.tmc5160_init:0000000000000000 $t
+     /tmp/ccjhiMNP.s:291    .text.tmc5160_init:0000000000000000 tmc5160_init
+     /tmp/ccjhiMNP.s:417    .text.tmc5160_init:00000000000000b0 $d
+     /tmp/ccjhiMNP.s:424    .text.tmc5160_move_to:0000000000000000 $t
+     /tmp/ccjhiMNP.s:431    .text.tmc5160_move_to:0000000000000000 tmc5160_move_to
+     /tmp/ccjhiMNP.s:457    .text.tmc5160_get_position:0000000000000000 $t
+     /tmp/ccjhiMNP.s:464    .text.tmc5160_get_position:0000000000000000 tmc5160_get_position
+     /tmp/ccjhiMNP.s:487    .text.tmc5160_position_reached:0000000000000000 $t
+     /tmp/ccjhiMNP.s:494    .text.tmc5160_position_reached:0000000000000000 tmc5160_position_reached
+
+UNDEFINED SYMBOLS
+HAL_GPIO_WritePin
+HAL_SPI_TransmitReceive
+hspi1

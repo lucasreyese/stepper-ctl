@@ -1,0 +1,2860 @@
+ARM GAS  /tmp/ccBgdvey.s 			page 1
+
+
+   1              		.cpu cortex-m4
+   2              		.eabi_attribute 27, 1
+   3              		.eabi_attribute 28, 1
+   4              		.eabi_attribute 20, 1
+   5              		.eabi_attribute 21, 1
+   6              		.eabi_attribute 23, 3
+   7              		.eabi_attribute 24, 1
+   8              		.eabi_attribute 25, 1
+   9              		.eabi_attribute 26, 1
+  10              		.eabi_attribute 30, 1
+  11              		.eabi_attribute 34, 1
+  12              		.eabi_attribute 18, 4
+  13              		.file	"main.c"
+  14              		.text
+  15              	.Ltext0:
+  16              		.cfi_sections	.debug_frame
+  17              		.section	.text.MX_GPIO_Init,"ax",%progbits
+  18              		.align	1
+  19              		.arch armv7e-m
+  20              		.syntax unified
+  21              		.thumb
+  22              		.thumb_func
+  23              		.fpu fpv4-sp-d16
+  25              	MX_GPIO_Init:
+  26              	.LFB140:
+  27              		.file 1 "Core/Src/main.c"
+   1:Core/Src/main.c **** /* USER CODE BEGIN Header */
+   2:Core/Src/main.c **** /**
+   3:Core/Src/main.c ****   ******************************************************************************
+   4:Core/Src/main.c ****   * @file           : main.c
+   5:Core/Src/main.c ****   * @brief          : Main program body
+   6:Core/Src/main.c ****   ******************************************************************************
+   7:Core/Src/main.c ****   * @attention
+   8:Core/Src/main.c ****   *
+   9:Core/Src/main.c ****   * Copyright (c) 2026 STMicroelectronics.
+  10:Core/Src/main.c ****   * All rights reserved.
+  11:Core/Src/main.c ****   *
+  12:Core/Src/main.c ****   * This software is licensed under terms that can be found in the LICENSE file
+  13:Core/Src/main.c ****   * in the root directory of this software component.
+  14:Core/Src/main.c ****   * If no LICENSE file comes with this software, it is provided AS-IS.
+  15:Core/Src/main.c ****   *
+  16:Core/Src/main.c ****   ******************************************************************************
+  17:Core/Src/main.c ****   */
+  18:Core/Src/main.c **** /* USER CODE END Header */
+  19:Core/Src/main.c **** /* Includes ------------------------------------------------------------------*/
+  20:Core/Src/main.c **** #include "main.h"
+  21:Core/Src/main.c **** 
+  22:Core/Src/main.c **** /* Private includes ----------------------------------------------------------*/
+  23:Core/Src/main.c **** /* USER CODE BEGIN Includes */
+  24:Core/Src/main.c **** #include <stdio.h>
+  25:Core/Src/main.c **** #include "tmc5160.h"
+  26:Core/Src/main.c **** /* USER CODE END Includes */
+  27:Core/Src/main.c **** 
+  28:Core/Src/main.c **** /* Private typedef -----------------------------------------------------------*/
+  29:Core/Src/main.c **** /* USER CODE BEGIN PTD */
+  30:Core/Src/main.c **** 
+  31:Core/Src/main.c **** /* USER CODE END PTD */
+ARM GAS  /tmp/ccBgdvey.s 			page 2
+
+
+  32:Core/Src/main.c **** 
+  33:Core/Src/main.c **** /* Private define ------------------------------------------------------------*/
+  34:Core/Src/main.c **** /* USER CODE BEGIN PD */
+  35:Core/Src/main.c **** /* Status LED on PA8 (Arduino D7 on a Nucleo-64).
+  36:Core/Src/main.c ****  * Note: on a Nucleo the onboard LD2 sits on PA5, which this project uses as
+  37:Core/Src/main.c ****  * SPI1 SCK - LD2 will flicker with SPI traffic but cannot be a status LED. */
+  38:Core/Src/main.c **** #define DEMO_LED_GPIO_Port  GPIOA
+  39:Core/Src/main.c **** #define DEMO_LED_Pin        GPIO_PIN_8
+  40:Core/Src/main.c **** 
+  41:Core/Src/main.c **** #define DEMO_REVS_PER_MOVE  2
+  42:Core/Src/main.c **** #define DEMO_MOVE_USTEPS    (DEMO_REVS_PER_MOVE * TMC5160_USTEPS_PER_REV)
+  43:Core/Src/main.c **** #define DEMO_MOVE_TIMEOUT_MS  15000
+  44:Core/Src/main.c **** /* USER CODE END PD */
+  45:Core/Src/main.c **** 
+  46:Core/Src/main.c **** /* Private macro -------------------------------------------------------------*/
+  47:Core/Src/main.c **** /* USER CODE BEGIN PM */
+  48:Core/Src/main.c **** 
+  49:Core/Src/main.c **** /* USER CODE END PM */
+  50:Core/Src/main.c **** 
+  51:Core/Src/main.c **** /* Private variables ---------------------------------------------------------*/
+  52:Core/Src/main.c **** SPI_HandleTypeDef hspi1;
+  53:Core/Src/main.c **** 
+  54:Core/Src/main.c **** /* USER CODE BEGIN PV */
+  55:Core/Src/main.c **** UART_HandleTypeDef huart2;  /* printf output via ST-LINK VCP (PA2/PA3) */
+  56:Core/Src/main.c **** /* USER CODE END PV */
+  57:Core/Src/main.c **** 
+  58:Core/Src/main.c **** /* Private function prototypes -----------------------------------------------*/
+  59:Core/Src/main.c **** void SystemClock_Config(void);
+  60:Core/Src/main.c **** static void MX_GPIO_Init(void);
+  61:Core/Src/main.c **** static void MX_SPI1_Init(void);
+  62:Core/Src/main.c **** /* USER CODE BEGIN PFP */
+  63:Core/Src/main.c **** static void Demo_USART2_Init(void);
+  64:Core/Src/main.c **** static void Demo_LED_Init(void);
+  65:Core/Src/main.c **** static void Demo_WaitMoveDone(void);
+  66:Core/Src/main.c **** /* USER CODE END PFP */
+  67:Core/Src/main.c **** 
+  68:Core/Src/main.c **** /* Private user code ---------------------------------------------------------*/
+  69:Core/Src/main.c **** /* USER CODE BEGIN 0 */
+  70:Core/Src/main.c **** 
+  71:Core/Src/main.c **** /* USER CODE END 0 */
+  72:Core/Src/main.c **** 
+  73:Core/Src/main.c **** /**
+  74:Core/Src/main.c ****   * @brief  The application entry point.
+  75:Core/Src/main.c ****   * @retval int
+  76:Core/Src/main.c ****   */
+  77:Core/Src/main.c **** int main(void)
+  78:Core/Src/main.c **** {
+  79:Core/Src/main.c **** 
+  80:Core/Src/main.c ****   /* USER CODE BEGIN 1 */
+  81:Core/Src/main.c **** 
+  82:Core/Src/main.c ****   /* USER CODE END 1 */
+  83:Core/Src/main.c **** 
+  84:Core/Src/main.c ****   /* MCU Configuration--------------------------------------------------------*/
+  85:Core/Src/main.c **** 
+  86:Core/Src/main.c ****   /* Reset of all peripherals, Initializes the Flash interface and the Systick. */
+  87:Core/Src/main.c ****   HAL_Init();
+  88:Core/Src/main.c **** 
+ARM GAS  /tmp/ccBgdvey.s 			page 3
+
+
+  89:Core/Src/main.c ****   /* USER CODE BEGIN Init */
+  90:Core/Src/main.c **** 
+  91:Core/Src/main.c ****   /* USER CODE END Init */
+  92:Core/Src/main.c **** 
+  93:Core/Src/main.c ****   /* Configure the system clock */
+  94:Core/Src/main.c ****   SystemClock_Config();
+  95:Core/Src/main.c **** 
+  96:Core/Src/main.c ****   /* USER CODE BEGIN SysInit */
+  97:Core/Src/main.c **** 
+  98:Core/Src/main.c ****   /* USER CODE END SysInit */
+  99:Core/Src/main.c **** 
+ 100:Core/Src/main.c ****   /* Initialize all configured peripherals */
+ 101:Core/Src/main.c ****   MX_GPIO_Init();
+ 102:Core/Src/main.c ****   MX_SPI1_Init();
+ 103:Core/Src/main.c ****   /* USER CODE BEGIN 2 */
+ 104:Core/Src/main.c ****   Demo_USART2_Init();
+ 105:Core/Src/main.c ****   Demo_LED_Init();
+ 106:Core/Src/main.c **** 
+ 107:Core/Src/main.c ****   printf("\r\n=== TMC5160 stepper demo ===\r\n");
+ 108:Core/Src/main.c **** 
+ 109:Core/Src/main.c ****   uint32_t ioin = tmc5160_read(TMC5160_REG_IOIN, NULL);
+ 110:Core/Src/main.c ****   printf("IOIN = 0x%08lX (version 0x%02lX, expect 0x30)\r\n",
+ 111:Core/Src/main.c ****          ioin, ioin >> 24);
+ 112:Core/Src/main.c **** 
+ 113:Core/Src/main.c ****   if (tmc5160_init() != HAL_OK)
+ 114:Core/Src/main.c ****   {
+ 115:Core/Src/main.c ****     printf("ERROR: TMC5160 not responding - check wiring & motor supply!\r\n");
+ 116:Core/Src/main.c ****     /* Fast blink forever to signal the fault */
+ 117:Core/Src/main.c ****     while (1)
+ 118:Core/Src/main.c ****     {
+ 119:Core/Src/main.c ****       HAL_GPIO_TogglePin(DEMO_LED_GPIO_Port, DEMO_LED_Pin);
+ 120:Core/Src/main.c ****       HAL_Delay(100);
+ 121:Core/Src/main.c ****     }
+ 122:Core/Src/main.c ****   }
+ 123:Core/Src/main.c ****   printf("TMC5160 initialised, driver enabled.\r\n");
+ 124:Core/Src/main.c ****   /* USER CODE END 2 */
+ 125:Core/Src/main.c **** 
+ 126:Core/Src/main.c ****   /* Infinite loop */
+ 127:Core/Src/main.c ****   /* USER CODE BEGIN WHILE */
+ 128:Core/Src/main.c ****   while (1)
+ 129:Core/Src/main.c ****   {
+ 130:Core/Src/main.c ****     /* USER CODE END WHILE */
+ 131:Core/Src/main.c **** 
+ 132:Core/Src/main.c ****     /* USER CODE BEGIN 3 */
+ 133:Core/Src/main.c ****     printf("Moving forward %d revs (target %ld)...\r\n",
+ 134:Core/Src/main.c ****            DEMO_REVS_PER_MOVE, (long)DEMO_MOVE_USTEPS);
+ 135:Core/Src/main.c ****     tmc5160_move_to(DEMO_MOVE_USTEPS);
+ 136:Core/Src/main.c ****     Demo_WaitMoveDone();
+ 137:Core/Src/main.c **** 
+ 138:Core/Src/main.c ****     HAL_Delay(500);
+ 139:Core/Src/main.c **** 
+ 140:Core/Src/main.c ****     printf("Moving back to 0...\r\n");
+ 141:Core/Src/main.c ****     tmc5160_move_to(0);
+ 142:Core/Src/main.c ****     Demo_WaitMoveDone();
+ 143:Core/Src/main.c **** 
+ 144:Core/Src/main.c ****     uint32_t drv_status = tmc5160_read(TMC5160_REG_DRV_STATUS, NULL);
+ 145:Core/Src/main.c ****     printf("DRV_STATUS = 0x%08lX%s%s%s\r\n", drv_status,
+ARM GAS  /tmp/ccBgdvey.s 			page 4
+
+
+ 146:Core/Src/main.c ****            (drv_status & (1u << 26)) ? " [OVERTEMP-WARN]" : "",
+ 147:Core/Src/main.c ****            (drv_status & (1u << 25)) ? " [OVERTEMP]" : "",
+ 148:Core/Src/main.c ****            (drv_status & (3u << 27)) ? " [SHORT-TO-GND]" : "");
+ 149:Core/Src/main.c **** 
+ 150:Core/Src/main.c ****     HAL_Delay(500);
+ 151:Core/Src/main.c ****   }
+ 152:Core/Src/main.c ****   /* USER CODE END 3 */
+ 153:Core/Src/main.c **** }
+ 154:Core/Src/main.c **** 
+ 155:Core/Src/main.c **** /**
+ 156:Core/Src/main.c ****   * @brief System Clock Configuration
+ 157:Core/Src/main.c ****   * @retval None
+ 158:Core/Src/main.c ****   */
+ 159:Core/Src/main.c **** void SystemClock_Config(void)
+ 160:Core/Src/main.c **** {
+ 161:Core/Src/main.c ****   RCC_OscInitTypeDef RCC_OscInitStruct = {0};
+ 162:Core/Src/main.c ****   RCC_ClkInitTypeDef RCC_ClkInitStruct = {0};
+ 163:Core/Src/main.c **** 
+ 164:Core/Src/main.c ****   /** Configure the main internal regulator output voltage
+ 165:Core/Src/main.c ****   */
+ 166:Core/Src/main.c ****   __HAL_RCC_PWR_CLK_ENABLE();
+ 167:Core/Src/main.c ****   __HAL_PWR_VOLTAGESCALING_CONFIG(PWR_REGULATOR_VOLTAGE_SCALE3);
+ 168:Core/Src/main.c **** 
+ 169:Core/Src/main.c ****   /** Initializes the RCC Oscillators according to the specified parameters
+ 170:Core/Src/main.c ****   * in the RCC_OscInitTypeDef structure.
+ 171:Core/Src/main.c ****   */
+ 172:Core/Src/main.c ****   RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSI;
+ 173:Core/Src/main.c ****   RCC_OscInitStruct.HSIState = RCC_HSI_ON;
+ 174:Core/Src/main.c ****   RCC_OscInitStruct.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;
+ 175:Core/Src/main.c ****   RCC_OscInitStruct.PLL.PLLState = RCC_PLL_NONE;
+ 176:Core/Src/main.c ****   if (HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK)
+ 177:Core/Src/main.c ****   {
+ 178:Core/Src/main.c ****     Error_Handler();
+ 179:Core/Src/main.c ****   }
+ 180:Core/Src/main.c **** 
+ 181:Core/Src/main.c ****   /** Initializes the CPU, AHB and APB buses clocks
+ 182:Core/Src/main.c ****   */
+ 183:Core/Src/main.c ****   RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK|RCC_CLOCKTYPE_SYSCLK
+ 184:Core/Src/main.c ****                               |RCC_CLOCKTYPE_PCLK1|RCC_CLOCKTYPE_PCLK2;
+ 185:Core/Src/main.c ****   RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_HSI;
+ 186:Core/Src/main.c ****   RCC_ClkInitStruct.AHBCLKDivider = RCC_SYSCLK_DIV1;
+ 187:Core/Src/main.c ****   RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV1;
+ 188:Core/Src/main.c ****   RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV1;
+ 189:Core/Src/main.c **** 
+ 190:Core/Src/main.c ****   if (HAL_RCC_ClockConfig(&RCC_ClkInitStruct, FLASH_LATENCY_0) != HAL_OK)
+ 191:Core/Src/main.c ****   {
+ 192:Core/Src/main.c ****     Error_Handler();
+ 193:Core/Src/main.c ****   }
+ 194:Core/Src/main.c **** }
+ 195:Core/Src/main.c **** 
+ 196:Core/Src/main.c **** /**
+ 197:Core/Src/main.c ****   * @brief SPI1 Initialization Function
+ 198:Core/Src/main.c ****   * @param None
+ 199:Core/Src/main.c ****   * @retval None
+ 200:Core/Src/main.c ****   */
+ 201:Core/Src/main.c **** static void MX_SPI1_Init(void)
+ 202:Core/Src/main.c **** {
+ARM GAS  /tmp/ccBgdvey.s 			page 5
+
+
+ 203:Core/Src/main.c **** 
+ 204:Core/Src/main.c ****   /* USER CODE BEGIN SPI1_Init 0 */
+ 205:Core/Src/main.c **** 
+ 206:Core/Src/main.c ****   /* USER CODE END SPI1_Init 0 */
+ 207:Core/Src/main.c **** 
+ 208:Core/Src/main.c ****   /* USER CODE BEGIN SPI1_Init 1 */
+ 209:Core/Src/main.c **** 
+ 210:Core/Src/main.c ****   /* USER CODE END SPI1_Init 1 */
+ 211:Core/Src/main.c ****   /* SPI1 parameter configuration*/
+ 212:Core/Src/main.c ****   hspi1.Instance = SPI1;
+ 213:Core/Src/main.c ****   hspi1.Init.Mode = SPI_MODE_MASTER;
+ 214:Core/Src/main.c ****   hspi1.Init.Direction = SPI_DIRECTION_2LINES;
+ 215:Core/Src/main.c ****   hspi1.Init.DataSize = SPI_DATASIZE_8BIT;
+ 216:Core/Src/main.c ****   hspi1.Init.CLKPolarity = SPI_POLARITY_HIGH;
+ 217:Core/Src/main.c ****   hspi1.Init.CLKPhase = SPI_PHASE_2EDGE;
+ 218:Core/Src/main.c ****   hspi1.Init.NSS = SPI_NSS_SOFT;
+ 219:Core/Src/main.c ****   hspi1.Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_4;
+ 220:Core/Src/main.c ****   hspi1.Init.FirstBit = SPI_FIRSTBIT_MSB;
+ 221:Core/Src/main.c ****   hspi1.Init.TIMode = SPI_TIMODE_DISABLE;
+ 222:Core/Src/main.c ****   hspi1.Init.CRCCalculation = SPI_CRCCALCULATION_DISABLE;
+ 223:Core/Src/main.c ****   hspi1.Init.CRCPolynomial = 10;
+ 224:Core/Src/main.c ****   if (HAL_SPI_Init(&hspi1) != HAL_OK)
+ 225:Core/Src/main.c ****   {
+ 226:Core/Src/main.c ****     Error_Handler();
+ 227:Core/Src/main.c ****   }
+ 228:Core/Src/main.c ****   /* USER CODE BEGIN SPI1_Init 2 */
+ 229:Core/Src/main.c **** 
+ 230:Core/Src/main.c ****   /* USER CODE END SPI1_Init 2 */
+ 231:Core/Src/main.c **** 
+ 232:Core/Src/main.c **** }
+ 233:Core/Src/main.c **** 
+ 234:Core/Src/main.c **** /**
+ 235:Core/Src/main.c ****   * @brief GPIO Initialization Function
+ 236:Core/Src/main.c ****   * @param None
+ 237:Core/Src/main.c ****   * @retval None
+ 238:Core/Src/main.c ****   */
+ 239:Core/Src/main.c **** static void MX_GPIO_Init(void)
+ 240:Core/Src/main.c **** {
+  28              		.loc 1 240 1 view -0
+  29              		.cfi_startproc
+  30              		@ args = 0, pretend = 0, frame = 32
+  31              		@ frame_needed = 0, uses_anonymous_args = 0
+  32 0000 F0B5     		push	{r4, r5, r6, r7, lr}
+  33              	.LCFI0:
+  34              		.cfi_def_cfa_offset 20
+  35              		.cfi_offset 4, -20
+  36              		.cfi_offset 5, -16
+  37              		.cfi_offset 6, -12
+  38              		.cfi_offset 7, -8
+  39              		.cfi_offset 14, -4
+  40 0002 89B0     		sub	sp, sp, #36
+  41              	.LCFI1:
+  42              		.cfi_def_cfa_offset 56
+ 241:Core/Src/main.c ****   GPIO_InitTypeDef GPIO_InitStruct = {0};
+  43              		.loc 1 241 3 view .LVU1
+  44              		.loc 1 241 20 is_stmt 0 view .LVU2
+  45 0004 0024     		movs	r4, #0
+ARM GAS  /tmp/ccBgdvey.s 			page 6
+
+
+  46 0006 0394     		str	r4, [sp, #12]
+  47 0008 0494     		str	r4, [sp, #16]
+  48 000a 0594     		str	r4, [sp, #20]
+  49 000c 0694     		str	r4, [sp, #24]
+  50 000e 0794     		str	r4, [sp, #28]
+ 242:Core/Src/main.c ****   /* USER CODE BEGIN MX_GPIO_Init_1 */
+ 243:Core/Src/main.c **** 
+ 244:Core/Src/main.c ****   /* USER CODE END MX_GPIO_Init_1 */
+ 245:Core/Src/main.c **** 
+ 246:Core/Src/main.c ****   /* GPIO Ports Clock Enable */
+ 247:Core/Src/main.c ****   __HAL_RCC_GPIOA_CLK_ENABLE();
+  51              		.loc 1 247 3 is_stmt 1 view .LVU3
+  52              	.LBB4:
+  53              		.loc 1 247 3 view .LVU4
+  54 0010 0094     		str	r4, [sp]
+  55              		.loc 1 247 3 view .LVU5
+  56 0012 1F4B     		ldr	r3, .L3
+  57 0014 1A6B     		ldr	r2, [r3, #48]
+  58 0016 42F00102 		orr	r2, r2, #1
+  59 001a 1A63     		str	r2, [r3, #48]
+  60              		.loc 1 247 3 view .LVU6
+  61 001c 1A6B     		ldr	r2, [r3, #48]
+  62 001e 02F00102 		and	r2, r2, #1
+  63 0022 0092     		str	r2, [sp]
+  64              		.loc 1 247 3 view .LVU7
+  65 0024 009A     		ldr	r2, [sp]
+  66              	.LBE4:
+  67              		.loc 1 247 3 view .LVU8
+ 248:Core/Src/main.c ****   __HAL_RCC_GPIOC_CLK_ENABLE();
+  68              		.loc 1 248 3 view .LVU9
+  69              	.LBB5:
+  70              		.loc 1 248 3 view .LVU10
+  71 0026 0194     		str	r4, [sp, #4]
+  72              		.loc 1 248 3 view .LVU11
+  73 0028 1A6B     		ldr	r2, [r3, #48]
+  74 002a 42F00402 		orr	r2, r2, #4
+  75 002e 1A63     		str	r2, [r3, #48]
+  76              		.loc 1 248 3 view .LVU12
+  77 0030 1A6B     		ldr	r2, [r3, #48]
+  78 0032 02F00402 		and	r2, r2, #4
+  79 0036 0192     		str	r2, [sp, #4]
+  80              		.loc 1 248 3 view .LVU13
+  81 0038 019A     		ldr	r2, [sp, #4]
+  82              	.LBE5:
+  83              		.loc 1 248 3 view .LVU14
+ 249:Core/Src/main.c ****   __HAL_RCC_GPIOB_CLK_ENABLE();
+  84              		.loc 1 249 3 view .LVU15
+  85              	.LBB6:
+  86              		.loc 1 249 3 view .LVU16
+  87 003a 0294     		str	r4, [sp, #8]
+  88              		.loc 1 249 3 view .LVU17
+  89 003c 1A6B     		ldr	r2, [r3, #48]
+  90 003e 42F00202 		orr	r2, r2, #2
+  91 0042 1A63     		str	r2, [r3, #48]
+  92              		.loc 1 249 3 view .LVU18
+  93 0044 1B6B     		ldr	r3, [r3, #48]
+  94 0046 03F00203 		and	r3, r3, #2
+ARM GAS  /tmp/ccBgdvey.s 			page 7
+
+
+  95 004a 0293     		str	r3, [sp, #8]
+  96              		.loc 1 249 3 view .LVU19
+  97 004c 029B     		ldr	r3, [sp, #8]
+  98              	.LBE6:
+  99              		.loc 1 249 3 view .LVU20
+ 250:Core/Src/main.c **** 
+ 251:Core/Src/main.c ****   /*Configure GPIO pin Output Level */
+ 252:Core/Src/main.c ****   HAL_GPIO_WritePin(TMC_CSN_GPIO_Port, TMC_CSN_Pin, GPIO_PIN_SET);
+ 100              		.loc 1 252 3 view .LVU21
+ 101 004e 114F     		ldr	r7, .L3+4
+ 102 0050 0122     		movs	r2, #1
+ 103 0052 8021     		movs	r1, #128
+ 104 0054 3846     		mov	r0, r7
+ 105 0056 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 106              	.LVL0:
+ 253:Core/Src/main.c **** 
+ 254:Core/Src/main.c ****   /*Configure GPIO pin Output Level */
+ 255:Core/Src/main.c ****   HAL_GPIO_WritePin(TMC_ENN_GPIO_Port, TMC_ENN_Pin, GPIO_PIN_SET);
+ 107              		.loc 1 255 3 view .LVU22
+ 108 005a 0F4D     		ldr	r5, .L3+8
+ 109 005c 0122     		movs	r2, #1
+ 110 005e 4021     		movs	r1, #64
+ 111 0060 2846     		mov	r0, r5
+ 112 0062 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 113              	.LVL1:
+ 256:Core/Src/main.c **** 
+ 257:Core/Src/main.c ****   /*Configure GPIO pin : TMC_CSN_Pin */
+ 258:Core/Src/main.c ****   GPIO_InitStruct.Pin = TMC_CSN_Pin;
+ 114              		.loc 1 258 3 view .LVU23
+ 115              		.loc 1 258 23 is_stmt 0 view .LVU24
+ 116 0066 8023     		movs	r3, #128
+ 117 0068 0393     		str	r3, [sp, #12]
+ 259:Core/Src/main.c ****   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+ 118              		.loc 1 259 3 is_stmt 1 view .LVU25
+ 119              		.loc 1 259 24 is_stmt 0 view .LVU26
+ 120 006a 0126     		movs	r6, #1
+ 121 006c 0496     		str	r6, [sp, #16]
+ 260:Core/Src/main.c ****   GPIO_InitStruct.Pull = GPIO_NOPULL;
+ 122              		.loc 1 260 3 is_stmt 1 view .LVU27
+ 123              		.loc 1 260 24 is_stmt 0 view .LVU28
+ 124 006e 0594     		str	r4, [sp, #20]
+ 261:Core/Src/main.c ****   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+ 125              		.loc 1 261 3 is_stmt 1 view .LVU29
+ 126              		.loc 1 261 25 is_stmt 0 view .LVU30
+ 127 0070 0694     		str	r4, [sp, #24]
+ 262:Core/Src/main.c ****   HAL_GPIO_Init(TMC_CSN_GPIO_Port, &GPIO_InitStruct);
+ 128              		.loc 1 262 3 is_stmt 1 view .LVU31
+ 129 0072 03A9     		add	r1, sp, #12
+ 130 0074 3846     		mov	r0, r7
+ 131 0076 FFF7FEFF 		bl	HAL_GPIO_Init
+ 132              	.LVL2:
+ 263:Core/Src/main.c **** 
+ 264:Core/Src/main.c ****   /*Configure GPIO pin : TMC_ENN_Pin */
+ 265:Core/Src/main.c ****   GPIO_InitStruct.Pin = TMC_ENN_Pin;
+ 133              		.loc 1 265 3 view .LVU32
+ 134              		.loc 1 265 23 is_stmt 0 view .LVU33
+ 135 007a 4023     		movs	r3, #64
+ARM GAS  /tmp/ccBgdvey.s 			page 8
+
+
+ 136 007c 0393     		str	r3, [sp, #12]
+ 266:Core/Src/main.c ****   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+ 137              		.loc 1 266 3 is_stmt 1 view .LVU34
+ 138              		.loc 1 266 24 is_stmt 0 view .LVU35
+ 139 007e 0496     		str	r6, [sp, #16]
+ 267:Core/Src/main.c ****   GPIO_InitStruct.Pull = GPIO_NOPULL;
+ 140              		.loc 1 267 3 is_stmt 1 view .LVU36
+ 141              		.loc 1 267 24 is_stmt 0 view .LVU37
+ 142 0080 0594     		str	r4, [sp, #20]
+ 268:Core/Src/main.c ****   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+ 143              		.loc 1 268 3 is_stmt 1 view .LVU38
+ 144              		.loc 1 268 25 is_stmt 0 view .LVU39
+ 145 0082 0694     		str	r4, [sp, #24]
+ 269:Core/Src/main.c ****   HAL_GPIO_Init(TMC_ENN_GPIO_Port, &GPIO_InitStruct);
+ 146              		.loc 1 269 3 is_stmt 1 view .LVU40
+ 147 0084 03A9     		add	r1, sp, #12
+ 148 0086 2846     		mov	r0, r5
+ 149 0088 FFF7FEFF 		bl	HAL_GPIO_Init
+ 150              	.LVL3:
+ 270:Core/Src/main.c **** 
+ 271:Core/Src/main.c ****   /* USER CODE BEGIN MX_GPIO_Init_2 */
+ 272:Core/Src/main.c **** 
+ 273:Core/Src/main.c ****   /* USER CODE END MX_GPIO_Init_2 */
+ 274:Core/Src/main.c **** }
+ 151              		.loc 1 274 1 is_stmt 0 view .LVU41
+ 152 008c 09B0     		add	sp, sp, #36
+ 153              	.LCFI2:
+ 154              		.cfi_def_cfa_offset 20
+ 155              		@ sp needed
+ 156 008e F0BD     		pop	{r4, r5, r6, r7, pc}
+ 157              	.L4:
+ 158              		.align	2
+ 159              	.L3:
+ 160 0090 00380240 		.word	1073887232
+ 161 0094 00080240 		.word	1073874944
+ 162 0098 00040240 		.word	1073873920
+ 163              		.cfi_endproc
+ 164              	.LFE140:
+ 166              		.section	.text.Demo_LED_Init,"ax",%progbits
+ 167              		.align	1
+ 168              		.syntax unified
+ 169              		.thumb
+ 170              		.thumb_func
+ 171              		.fpu fpv4-sp-d16
+ 173              	Demo_LED_Init:
+ 174              	.LFB142:
+ 275:Core/Src/main.c **** 
+ 276:Core/Src/main.c **** /* USER CODE BEGIN 4 */
+ 277:Core/Src/main.c **** /**
+ 278:Core/Src/main.c ****   * @brief USART2 init (115200 8N1) on PA2/PA3 - the ST-LINK virtual COM port
+ 279:Core/Src/main.c ****   *        on a Nucleo board. Kept in user code so CubeMX regeneration does
+ 280:Core/Src/main.c ****   *        not remove it; if you later add USART2 in CubeMX, delete this.
+ 281:Core/Src/main.c ****   */
+ 282:Core/Src/main.c **** static void Demo_USART2_Init(void)
+ 283:Core/Src/main.c **** {
+ 284:Core/Src/main.c ****   GPIO_InitTypeDef GPIO_InitStruct = {0};
+ 285:Core/Src/main.c **** 
+ARM GAS  /tmp/ccBgdvey.s 			page 9
+
+
+ 286:Core/Src/main.c ****   __HAL_RCC_USART2_CLK_ENABLE();
+ 287:Core/Src/main.c ****   __HAL_RCC_GPIOA_CLK_ENABLE();
+ 288:Core/Src/main.c **** 
+ 289:Core/Src/main.c ****   GPIO_InitStruct.Pin = GPIO_PIN_2 | GPIO_PIN_3;
+ 290:Core/Src/main.c ****   GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
+ 291:Core/Src/main.c ****   GPIO_InitStruct.Pull = GPIO_NOPULL;
+ 292:Core/Src/main.c ****   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
+ 293:Core/Src/main.c ****   GPIO_InitStruct.Alternate = GPIO_AF7_USART2;
+ 294:Core/Src/main.c ****   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+ 295:Core/Src/main.c **** 
+ 296:Core/Src/main.c ****   huart2.Instance = USART2;
+ 297:Core/Src/main.c ****   huart2.Init.BaudRate = 115200;
+ 298:Core/Src/main.c ****   huart2.Init.WordLength = UART_WORDLENGTH_8B;
+ 299:Core/Src/main.c ****   huart2.Init.StopBits = UART_STOPBITS_1;
+ 300:Core/Src/main.c ****   huart2.Init.Parity = UART_PARITY_NONE;
+ 301:Core/Src/main.c ****   huart2.Init.Mode = UART_MODE_TX_RX;
+ 302:Core/Src/main.c ****   huart2.Init.HwFlowCtl = UART_HWCONTROL_NONE;
+ 303:Core/Src/main.c ****   huart2.Init.OverSampling = UART_OVERSAMPLING_16;
+ 304:Core/Src/main.c ****   if (HAL_UART_Init(&huart2) != HAL_OK)
+ 305:Core/Src/main.c ****   {
+ 306:Core/Src/main.c ****     Error_Handler();
+ 307:Core/Src/main.c ****   }
+ 308:Core/Src/main.c **** }
+ 309:Core/Src/main.c **** 
+ 310:Core/Src/main.c **** /**
+ 311:Core/Src/main.c ****   * @brief Status LED on PA8 (Arduino D7). Wire an LED + series resistor
+ 312:Core/Src/main.c ****   *        from PA8 to GND if you are on a bare Nucleo.
+ 313:Core/Src/main.c ****   */
+ 314:Core/Src/main.c **** static void Demo_LED_Init(void)
+ 315:Core/Src/main.c **** {
+ 175              		.loc 1 315 1 is_stmt 1 view -0
+ 176              		.cfi_startproc
+ 177              		@ args = 0, pretend = 0, frame = 24
+ 178              		@ frame_needed = 0, uses_anonymous_args = 0
+ 179 0000 30B5     		push	{r4, r5, lr}
+ 180              	.LCFI3:
+ 181              		.cfi_def_cfa_offset 12
+ 182              		.cfi_offset 4, -12
+ 183              		.cfi_offset 5, -8
+ 184              		.cfi_offset 14, -4
+ 185 0002 87B0     		sub	sp, sp, #28
+ 186              	.LCFI4:
+ 187              		.cfi_def_cfa_offset 40
+ 316:Core/Src/main.c ****   GPIO_InitTypeDef GPIO_InitStruct = {0};
+ 188              		.loc 1 316 3 view .LVU43
+ 189              		.loc 1 316 20 is_stmt 0 view .LVU44
+ 190 0004 0024     		movs	r4, #0
+ 191 0006 0194     		str	r4, [sp, #4]
+ 192 0008 0294     		str	r4, [sp, #8]
+ 193 000a 0394     		str	r4, [sp, #12]
+ 194 000c 0494     		str	r4, [sp, #16]
+ 195 000e 0594     		str	r4, [sp, #20]
+ 317:Core/Src/main.c **** 
+ 318:Core/Src/main.c ****   __HAL_RCC_GPIOA_CLK_ENABLE();
+ 196              		.loc 1 318 3 is_stmt 1 view .LVU45
+ 197              	.LBB7:
+ 198              		.loc 1 318 3 view .LVU46
+ARM GAS  /tmp/ccBgdvey.s 			page 10
+
+
+ 199 0010 0094     		str	r4, [sp]
+ 200              		.loc 1 318 3 view .LVU47
+ 201 0012 0F4B     		ldr	r3, .L7
+ 202 0014 1A6B     		ldr	r2, [r3, #48]
+ 203 0016 42F00102 		orr	r2, r2, #1
+ 204 001a 1A63     		str	r2, [r3, #48]
+ 205              		.loc 1 318 3 view .LVU48
+ 206 001c 1B6B     		ldr	r3, [r3, #48]
+ 207 001e 03F00103 		and	r3, r3, #1
+ 208 0022 0093     		str	r3, [sp]
+ 209              		.loc 1 318 3 view .LVU49
+ 210 0024 009B     		ldr	r3, [sp]
+ 211              	.LBE7:
+ 212              		.loc 1 318 3 view .LVU50
+ 319:Core/Src/main.c ****   HAL_GPIO_WritePin(DEMO_LED_GPIO_Port, DEMO_LED_Pin, GPIO_PIN_RESET);
+ 213              		.loc 1 319 3 view .LVU51
+ 214 0026 0B4D     		ldr	r5, .L7+4
+ 215 0028 2246     		mov	r2, r4
+ 216 002a 4FF48071 		mov	r1, #256
+ 217 002e 2846     		mov	r0, r5
+ 218 0030 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 219              	.LVL4:
+ 320:Core/Src/main.c **** 
+ 321:Core/Src/main.c ****   GPIO_InitStruct.Pin = DEMO_LED_Pin;
+ 220              		.loc 1 321 3 view .LVU52
+ 221              		.loc 1 321 23 is_stmt 0 view .LVU53
+ 222 0034 4FF48073 		mov	r3, #256
+ 223 0038 0193     		str	r3, [sp, #4]
+ 322:Core/Src/main.c ****   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+ 224              		.loc 1 322 3 is_stmt 1 view .LVU54
+ 225              		.loc 1 322 24 is_stmt 0 view .LVU55
+ 226 003a 0123     		movs	r3, #1
+ 227 003c 0293     		str	r3, [sp, #8]
+ 323:Core/Src/main.c ****   GPIO_InitStruct.Pull = GPIO_NOPULL;
+ 228              		.loc 1 323 3 is_stmt 1 view .LVU56
+ 229              		.loc 1 323 24 is_stmt 0 view .LVU57
+ 230 003e 0394     		str	r4, [sp, #12]
+ 324:Core/Src/main.c ****   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+ 231              		.loc 1 324 3 is_stmt 1 view .LVU58
+ 232              		.loc 1 324 25 is_stmt 0 view .LVU59
+ 233 0040 0494     		str	r4, [sp, #16]
+ 325:Core/Src/main.c ****   HAL_GPIO_Init(DEMO_LED_GPIO_Port, &GPIO_InitStruct);
+ 234              		.loc 1 325 3 is_stmt 1 view .LVU60
+ 235 0042 01A9     		add	r1, sp, #4
+ 236 0044 2846     		mov	r0, r5
+ 237 0046 FFF7FEFF 		bl	HAL_GPIO_Init
+ 238              	.LVL5:
+ 326:Core/Src/main.c **** }
+ 239              		.loc 1 326 1 is_stmt 0 view .LVU61
+ 240 004a 07B0     		add	sp, sp, #28
+ 241              	.LCFI5:
+ 242              		.cfi_def_cfa_offset 12
+ 243              		@ sp needed
+ 244 004c 30BD     		pop	{r4, r5, pc}
+ 245              	.L8:
+ 246 004e 00BF     		.align	2
+ 247              	.L7:
+ARM GAS  /tmp/ccBgdvey.s 			page 11
+
+
+ 248 0050 00380240 		.word	1073887232
+ 249 0054 00000240 		.word	1073872896
+ 250              		.cfi_endproc
+ 251              	.LFE142:
+ 253              		.section	.rodata.Demo_WaitMoveDone.str1.4,"aMS",%progbits,1
+ 254              		.align	2
+ 255              	.LC0:
+ 256 0000 20205841 		.ascii	"  XACTUAL = %ld\015\012\000"
+ 256      43545541 
+ 256      4C203D20 
+ 256      256C640D 
+ 256      0A00
+ 257 0012 0000     		.align	2
+ 258              	.LC1:
+ 259 0014 20205741 		.ascii	"  WARNING: move timed out - motor stalled or not po"
+ 259      524E494E 
+ 259      473A206D 
+ 259      6F766520 
+ 259      74696D65 
+ 260 0047 77657265 		.ascii	"wered?\015\000"
+ 260      643F0D00 
+ 261 004f 00       		.align	2
+ 262              	.LC2:
+ 263 0050 2020646F 		.ascii	"  done, XACTUAL = %ld\015\012\000"
+ 263      6E652C20 
+ 263      58414354 
+ 263      55414C20 
+ 263      3D20256C 
+ 264              		.section	.text.Demo_WaitMoveDone,"ax",%progbits
+ 265              		.align	1
+ 266              		.syntax unified
+ 267              		.thumb
+ 268              		.thumb_func
+ 269              		.fpu fpv4-sp-d16
+ 271              	Demo_WaitMoveDone:
+ 272              	.LFB143:
+ 327:Core/Src/main.c **** 
+ 328:Core/Src/main.c **** /**
+ 329:Core/Src/main.c ****   * @brief Block until the ramp generator reports position_reached,
+ 330:Core/Src/main.c ****   *        blinking the LED and printing progress along the way.
+ 331:Core/Src/main.c ****   */
+ 332:Core/Src/main.c **** static void Demo_WaitMoveDone(void)
+ 333:Core/Src/main.c **** {
+ 273              		.loc 1 333 1 is_stmt 1 view -0
+ 274              		.cfi_startproc
+ 275              		@ args = 0, pretend = 0, frame = 0
+ 276              		@ frame_needed = 0, uses_anonymous_args = 0
+ 277 0000 70B5     		push	{r4, r5, r6, lr}
+ 278              	.LCFI6:
+ 279              		.cfi_def_cfa_offset 16
+ 280              		.cfi_offset 4, -16
+ 281              		.cfi_offset 5, -12
+ 282              		.cfi_offset 6, -8
+ 283              		.cfi_offset 14, -4
+ 334:Core/Src/main.c ****   uint32_t start = HAL_GetTick();
+ 284              		.loc 1 334 3 view .LVU63
+ 285              		.loc 1 334 20 is_stmt 0 view .LVU64
+ARM GAS  /tmp/ccBgdvey.s 			page 12
+
+
+ 286 0002 FFF7FEFF 		bl	HAL_GetTick
+ 287              	.LVL6:
+ 288 0006 0646     		mov	r6, r0
+ 289              	.LVL7:
+ 335:Core/Src/main.c ****   uint32_t last_print = 0;
+ 290              		.loc 1 335 3 is_stmt 1 view .LVU65
+ 336:Core/Src/main.c **** 
+ 337:Core/Src/main.c ****   while (!tmc5160_position_reached())
+ 291              		.loc 1 337 3 view .LVU66
+ 335:Core/Src/main.c ****   uint32_t last_print = 0;
+ 292              		.loc 1 335 12 is_stmt 0 view .LVU67
+ 293 0008 0025     		movs	r5, #0
+ 294              		.loc 1 337 9 view .LVU68
+ 295 000a 07E0     		b	.L10
+ 296              	.LVL8:
+ 297              	.L11:
+ 298              	.LBB8:
+ 338:Core/Src/main.c ****   {
+ 339:Core/Src/main.c ****     HAL_GPIO_TogglePin(DEMO_LED_GPIO_Port, DEMO_LED_Pin);
+ 340:Core/Src/main.c **** 
+ 341:Core/Src/main.c ****     uint32_t now = HAL_GetTick();
+ 342:Core/Src/main.c ****     if (now - last_print >= 500)
+ 343:Core/Src/main.c ****     {
+ 344:Core/Src/main.c ****       last_print = now;
+ 345:Core/Src/main.c ****       printf("  XACTUAL = %ld\r\n", (long)tmc5160_get_position());
+ 346:Core/Src/main.c ****     }
+ 347:Core/Src/main.c ****     if (now - start > DEMO_MOVE_TIMEOUT_MS)
+ 299              		.loc 1 347 5 is_stmt 1 view .LVU69
+ 300              		.loc 1 347 13 is_stmt 0 view .LVU70
+ 301 000c A41B     		subs	r4, r4, r6
+ 302              	.LVL9:
+ 303              		.loc 1 347 8 view .LVU71
+ 304 000e 43F69823 		movw	r3, #15000
+ 305 0012 9C42     		cmp	r4, r3
+ 306 0014 19D8     		bhi	.L16
+ 348:Core/Src/main.c ****     {
+ 349:Core/Src/main.c ****       printf("  WARNING: move timed out - motor stalled or not powered?\r\n");
+ 350:Core/Src/main.c ****       break;
+ 351:Core/Src/main.c ****     }
+ 352:Core/Src/main.c ****     HAL_Delay(100);
+ 307              		.loc 1 352 5 is_stmt 1 view .LVU72
+ 308 0016 6420     		movs	r0, #100
+ 309 0018 FFF7FEFF 		bl	HAL_Delay
+ 310              	.LVL10:
+ 311              	.L10:
+ 312              		.loc 1 352 5 is_stmt 0 view .LVU73
+ 313              	.LBE8:
+ 337:Core/Src/main.c ****   {
+ 314              		.loc 1 337 9 is_stmt 1 view .LVU74
+ 337:Core/Src/main.c ****   {
+ 315              		.loc 1 337 11 is_stmt 0 view .LVU75
+ 316 001c FFF7FEFF 		bl	tmc5160_position_reached
+ 317              	.LVL11:
+ 337:Core/Src/main.c ****   {
+ 318              		.loc 1 337 9 view .LVU76
+ 319 0020 B0B9     		cbnz	r0, .L13
+ 320              	.LBB9:
+ARM GAS  /tmp/ccBgdvey.s 			page 13
+
+
+ 339:Core/Src/main.c **** 
+ 321              		.loc 1 339 5 is_stmt 1 view .LVU77
+ 322 0022 4FF48071 		mov	r1, #256
+ 323 0026 1148     		ldr	r0, .L17
+ 324 0028 FFF7FEFF 		bl	HAL_GPIO_TogglePin
+ 325              	.LVL12:
+ 341:Core/Src/main.c ****     if (now - last_print >= 500)
+ 326              		.loc 1 341 5 view .LVU78
+ 341:Core/Src/main.c ****     if (now - last_print >= 500)
+ 327              		.loc 1 341 20 is_stmt 0 view .LVU79
+ 328 002c FFF7FEFF 		bl	HAL_GetTick
+ 329              	.LVL13:
+ 330 0030 0446     		mov	r4, r0
+ 331              	.LVL14:
+ 342:Core/Src/main.c ****     {
+ 332              		.loc 1 342 5 is_stmt 1 view .LVU80
+ 342:Core/Src/main.c ****     {
+ 333              		.loc 1 342 13 is_stmt 0 view .LVU81
+ 334 0032 431B     		subs	r3, r0, r5
+ 342:Core/Src/main.c ****     {
+ 335              		.loc 1 342 8 view .LVU82
+ 336 0034 B3F5FA7F 		cmp	r3, #500
+ 337 0038 E8D3     		bcc	.L11
+ 344:Core/Src/main.c ****       printf("  XACTUAL = %ld\r\n", (long)tmc5160_get_position());
+ 338              		.loc 1 344 7 is_stmt 1 view .LVU83
+ 339              	.LVL15:
+ 345:Core/Src/main.c ****     }
+ 340              		.loc 1 345 7 view .LVU84
+ 345:Core/Src/main.c ****     }
+ 341              		.loc 1 345 43 is_stmt 0 view .LVU85
+ 342 003a FFF7FEFF 		bl	tmc5160_get_position
+ 343              	.LVL16:
+ 345:Core/Src/main.c ****     }
+ 344              		.loc 1 345 43 view .LVU86
+ 345 003e 0146     		mov	r1, r0
+ 345:Core/Src/main.c ****     }
+ 346              		.loc 1 345 7 view .LVU87
+ 347 0040 0B48     		ldr	r0, .L17+4
+ 348 0042 FFF7FEFF 		bl	printf
+ 349              	.LVL17:
+ 344:Core/Src/main.c ****       printf("  XACTUAL = %ld\r\n", (long)tmc5160_get_position());
+ 350              		.loc 1 344 18 view .LVU88
+ 351 0046 2546     		mov	r5, r4
+ 352 0048 E0E7     		b	.L11
+ 353              	.LVL18:
+ 354              	.L16:
+ 349:Core/Src/main.c ****       break;
+ 355              		.loc 1 349 7 is_stmt 1 view .LVU89
+ 356 004a 0A48     		ldr	r0, .L17+8
+ 357 004c FFF7FEFF 		bl	puts
+ 358              	.LVL19:
+ 350:Core/Src/main.c ****     }
+ 359              		.loc 1 350 7 view .LVU90
+ 360              	.L13:
+ 350:Core/Src/main.c ****     }
+ 361              		.loc 1 350 7 is_stmt 0 view .LVU91
+ 362              	.LBE9:
+ARM GAS  /tmp/ccBgdvey.s 			page 14
+
+
+ 353:Core/Src/main.c ****   }
+ 354:Core/Src/main.c ****   HAL_GPIO_WritePin(DEMO_LED_GPIO_Port, DEMO_LED_Pin, GPIO_PIN_RESET);
+ 363              		.loc 1 354 3 is_stmt 1 view .LVU92
+ 364 0050 0022     		movs	r2, #0
+ 365 0052 4FF48071 		mov	r1, #256
+ 366 0056 0548     		ldr	r0, .L17
+ 367 0058 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 368              	.LVL20:
+ 355:Core/Src/main.c ****   printf("  done, XACTUAL = %ld\r\n", (long)tmc5160_get_position());
+ 369              		.loc 1 355 3 view .LVU93
+ 370              		.loc 1 355 45 is_stmt 0 view .LVU94
+ 371 005c FFF7FEFF 		bl	tmc5160_get_position
+ 372              	.LVL21:
+ 373 0060 0146     		mov	r1, r0
+ 374              		.loc 1 355 3 view .LVU95
+ 375 0062 0548     		ldr	r0, .L17+12
+ 376 0064 FFF7FEFF 		bl	printf
+ 377              	.LVL22:
+ 356:Core/Src/main.c **** }
+ 378              		.loc 1 356 1 view .LVU96
+ 379 0068 70BD     		pop	{r4, r5, r6, pc}
+ 380              	.LVL23:
+ 381              	.L18:
+ 382              		.loc 1 356 1 view .LVU97
+ 383 006a 00BF     		.align	2
+ 384              	.L17:
+ 385 006c 00000240 		.word	1073872896
+ 386 0070 00000000 		.word	.LC0
+ 387 0074 14000000 		.word	.LC1
+ 388 0078 50000000 		.word	.LC2
+ 389              		.cfi_endproc
+ 390              	.LFE143:
+ 392              		.section	.text.__io_putchar,"ax",%progbits
+ 393              		.align	1
+ 394              		.global	__io_putchar
+ 395              		.syntax unified
+ 396              		.thumb
+ 397              		.thumb_func
+ 398              		.fpu fpv4-sp-d16
+ 400              	__io_putchar:
+ 401              	.LVL24:
+ 402              	.LFB144:
+ 357:Core/Src/main.c **** 
+ 358:Core/Src/main.c **** /* printf retargeting: syscalls.c routes _write() through __io_putchar() */
+ 359:Core/Src/main.c **** int __io_putchar(int ch)
+ 360:Core/Src/main.c **** {
+ 403              		.loc 1 360 1 is_stmt 1 view -0
+ 404              		.cfi_startproc
+ 405              		@ args = 0, pretend = 0, frame = 8
+ 406              		@ frame_needed = 0, uses_anonymous_args = 0
+ 407              		.loc 1 360 1 is_stmt 0 view .LVU99
+ 408 0000 00B5     		push	{lr}
+ 409              	.LCFI7:
+ 410              		.cfi_def_cfa_offset 4
+ 411              		.cfi_offset 14, -4
+ 412 0002 83B0     		sub	sp, sp, #12
+ 413              	.LCFI8:
+ARM GAS  /tmp/ccBgdvey.s 			page 15
+
+
+ 414              		.cfi_def_cfa_offset 16
+ 415 0004 0190     		str	r0, [sp, #4]
+ 361:Core/Src/main.c ****   HAL_UART_Transmit(&huart2, (uint8_t *)&ch, 1, HAL_MAX_DELAY);
+ 416              		.loc 1 361 3 is_stmt 1 view .LVU100
+ 417 0006 4FF0FF33 		mov	r3, #-1
+ 418 000a 0122     		movs	r2, #1
+ 419 000c 01A9     		add	r1, sp, #4
+ 420 000e 0348     		ldr	r0, .L21
+ 421              	.LVL25:
+ 422              		.loc 1 361 3 is_stmt 0 view .LVU101
+ 423 0010 FFF7FEFF 		bl	HAL_UART_Transmit
+ 424              	.LVL26:
+ 362:Core/Src/main.c ****   return ch;
+ 425              		.loc 1 362 3 is_stmt 1 view .LVU102
+ 363:Core/Src/main.c **** }
+ 426              		.loc 1 363 1 is_stmt 0 view .LVU103
+ 427 0014 0198     		ldr	r0, [sp, #4]
+ 428 0016 03B0     		add	sp, sp, #12
+ 429              	.LCFI9:
+ 430              		.cfi_def_cfa_offset 4
+ 431              		@ sp needed
+ 432 0018 5DF804FB 		ldr	pc, [sp], #4
+ 433              	.L22:
+ 434              		.align	2
+ 435              	.L21:
+ 436 001c 00000000 		.word	.LANCHOR0
+ 437              		.cfi_endproc
+ 438              	.LFE144:
+ 440              		.section	.text.Error_Handler,"ax",%progbits
+ 441              		.align	1
+ 442              		.global	Error_Handler
+ 443              		.syntax unified
+ 444              		.thumb
+ 445              		.thumb_func
+ 446              		.fpu fpv4-sp-d16
+ 448              	Error_Handler:
+ 449              	.LFB145:
+ 364:Core/Src/main.c **** /* USER CODE END 4 */
+ 365:Core/Src/main.c **** 
+ 366:Core/Src/main.c **** /**
+ 367:Core/Src/main.c ****   * @brief  This function is executed in case of error occurrence.
+ 368:Core/Src/main.c ****   * @retval None
+ 369:Core/Src/main.c ****   */
+ 370:Core/Src/main.c **** void Error_Handler(void)
+ 371:Core/Src/main.c **** {
+ 450              		.loc 1 371 1 is_stmt 1 view -0
+ 451              		.cfi_startproc
+ 452              		@ Volatile: function does not return.
+ 453              		@ args = 0, pretend = 0, frame = 0
+ 454              		@ frame_needed = 0, uses_anonymous_args = 0
+ 455              		@ link register save eliminated.
+ 372:Core/Src/main.c ****   /* USER CODE BEGIN Error_Handler_Debug */
+ 373:Core/Src/main.c ****   /* User can add his own implementation to report the HAL error return state */
+ 374:Core/Src/main.c ****   __disable_irq();
+ 456              		.loc 1 374 3 view .LVU105
+ 457              	.LBB10:
+ 458              	.LBI10:
+ARM GAS  /tmp/ccBgdvey.s 			page 16
+
+
+ 459              		.file 2 "Drivers/CMSIS/Include/cmsis_gcc.h"
+   1:Drivers/CMSIS/Include/cmsis_gcc.h **** /**************************************************************************//**
+   2:Drivers/CMSIS/Include/cmsis_gcc.h ****  * @file     cmsis_gcc.h
+   3:Drivers/CMSIS/Include/cmsis_gcc.h ****  * @brief    CMSIS compiler GCC header file
+   4:Drivers/CMSIS/Include/cmsis_gcc.h ****  * @version  V5.4.1
+   5:Drivers/CMSIS/Include/cmsis_gcc.h ****  * @date     27. May 2021
+   6:Drivers/CMSIS/Include/cmsis_gcc.h ****  ******************************************************************************/
+   7:Drivers/CMSIS/Include/cmsis_gcc.h **** /*
+   8:Drivers/CMSIS/Include/cmsis_gcc.h ****  * Copyright (c) 2009-2021 Arm Limited. All rights reserved.
+   9:Drivers/CMSIS/Include/cmsis_gcc.h ****  *
+  10:Drivers/CMSIS/Include/cmsis_gcc.h ****  * SPDX-License-Identifier: Apache-2.0
+  11:Drivers/CMSIS/Include/cmsis_gcc.h ****  *
+  12:Drivers/CMSIS/Include/cmsis_gcc.h ****  * Licensed under the Apache License, Version 2.0 (the License); you may
+  13:Drivers/CMSIS/Include/cmsis_gcc.h ****  * not use this file except in compliance with the License.
+  14:Drivers/CMSIS/Include/cmsis_gcc.h ****  * You may obtain a copy of the License at
+  15:Drivers/CMSIS/Include/cmsis_gcc.h ****  *
+  16:Drivers/CMSIS/Include/cmsis_gcc.h ****  * www.apache.org/licenses/LICENSE-2.0
+  17:Drivers/CMSIS/Include/cmsis_gcc.h ****  *
+  18:Drivers/CMSIS/Include/cmsis_gcc.h ****  * Unless required by applicable law or agreed to in writing, software
+  19:Drivers/CMSIS/Include/cmsis_gcc.h ****  * distributed under the License is distributed on an AS IS BASIS, WITHOUT
+  20:Drivers/CMSIS/Include/cmsis_gcc.h ****  * WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  21:Drivers/CMSIS/Include/cmsis_gcc.h ****  * See the License for the specific language governing permissions and
+  22:Drivers/CMSIS/Include/cmsis_gcc.h ****  * limitations under the License.
+  23:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+  24:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+  25:Drivers/CMSIS/Include/cmsis_gcc.h **** #ifndef __CMSIS_GCC_H
+  26:Drivers/CMSIS/Include/cmsis_gcc.h **** #define __CMSIS_GCC_H
+  27:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+  28:Drivers/CMSIS/Include/cmsis_gcc.h **** /* ignore some GCC warnings */
+  29:Drivers/CMSIS/Include/cmsis_gcc.h **** #pragma GCC diagnostic push
+  30:Drivers/CMSIS/Include/cmsis_gcc.h **** #pragma GCC diagnostic ignored "-Wsign-conversion"
+  31:Drivers/CMSIS/Include/cmsis_gcc.h **** #pragma GCC diagnostic ignored "-Wconversion"
+  32:Drivers/CMSIS/Include/cmsis_gcc.h **** #pragma GCC diagnostic ignored "-Wunused-parameter"
+  33:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+  34:Drivers/CMSIS/Include/cmsis_gcc.h **** /* Fallback for __has_builtin */
+  35:Drivers/CMSIS/Include/cmsis_gcc.h **** #ifndef __has_builtin
+  36:Drivers/CMSIS/Include/cmsis_gcc.h ****   #define __has_builtin(x) (0)
+  37:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+  38:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+  39:Drivers/CMSIS/Include/cmsis_gcc.h **** /* CMSIS compiler specific defines */
+  40:Drivers/CMSIS/Include/cmsis_gcc.h **** #ifndef   __ASM
+  41:Drivers/CMSIS/Include/cmsis_gcc.h ****   #define __ASM                                  __asm
+  42:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+  43:Drivers/CMSIS/Include/cmsis_gcc.h **** #ifndef   __INLINE
+  44:Drivers/CMSIS/Include/cmsis_gcc.h ****   #define __INLINE                               inline
+  45:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+  46:Drivers/CMSIS/Include/cmsis_gcc.h **** #ifndef   __STATIC_INLINE
+  47:Drivers/CMSIS/Include/cmsis_gcc.h ****   #define __STATIC_INLINE                        static inline
+  48:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+  49:Drivers/CMSIS/Include/cmsis_gcc.h **** #ifndef   __STATIC_FORCEINLINE
+  50:Drivers/CMSIS/Include/cmsis_gcc.h ****   #define __STATIC_FORCEINLINE                   __attribute__((always_inline)) static inline
+  51:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+  52:Drivers/CMSIS/Include/cmsis_gcc.h **** #ifndef   __NO_RETURN
+  53:Drivers/CMSIS/Include/cmsis_gcc.h ****   #define __NO_RETURN                            __attribute__((__noreturn__))
+  54:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+  55:Drivers/CMSIS/Include/cmsis_gcc.h **** #ifndef   __USED
+  56:Drivers/CMSIS/Include/cmsis_gcc.h ****   #define __USED                                 __attribute__((used))
+ARM GAS  /tmp/ccBgdvey.s 			page 17
+
+
+  57:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+  58:Drivers/CMSIS/Include/cmsis_gcc.h **** #ifndef   __WEAK
+  59:Drivers/CMSIS/Include/cmsis_gcc.h ****   #define __WEAK                                 __attribute__((weak))
+  60:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+  61:Drivers/CMSIS/Include/cmsis_gcc.h **** #ifndef   __PACKED
+  62:Drivers/CMSIS/Include/cmsis_gcc.h ****   #define __PACKED                               __attribute__((packed, aligned(1)))
+  63:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+  64:Drivers/CMSIS/Include/cmsis_gcc.h **** #ifndef   __PACKED_STRUCT
+  65:Drivers/CMSIS/Include/cmsis_gcc.h ****   #define __PACKED_STRUCT                        struct __attribute__((packed, aligned(1)))
+  66:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+  67:Drivers/CMSIS/Include/cmsis_gcc.h **** #ifndef   __PACKED_UNION
+  68:Drivers/CMSIS/Include/cmsis_gcc.h ****   #define __PACKED_UNION                         union __attribute__((packed, aligned(1)))
+  69:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+  70:Drivers/CMSIS/Include/cmsis_gcc.h **** #ifndef   __UNALIGNED_UINT32        /* deprecated */
+  71:Drivers/CMSIS/Include/cmsis_gcc.h ****   #pragma GCC diagnostic push
+  72:Drivers/CMSIS/Include/cmsis_gcc.h ****   #pragma GCC diagnostic ignored "-Wpacked"
+  73:Drivers/CMSIS/Include/cmsis_gcc.h ****   #pragma GCC diagnostic ignored "-Wattributes"
+  74:Drivers/CMSIS/Include/cmsis_gcc.h ****   struct __attribute__((packed)) T_UINT32 { uint32_t v; };
+  75:Drivers/CMSIS/Include/cmsis_gcc.h ****   #pragma GCC diagnostic pop
+  76:Drivers/CMSIS/Include/cmsis_gcc.h ****   #define __UNALIGNED_UINT32(x)                  (((struct T_UINT32 *)(x))->v)
+  77:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+  78:Drivers/CMSIS/Include/cmsis_gcc.h **** #ifndef   __UNALIGNED_UINT16_WRITE
+  79:Drivers/CMSIS/Include/cmsis_gcc.h ****   #pragma GCC diagnostic push
+  80:Drivers/CMSIS/Include/cmsis_gcc.h ****   #pragma GCC diagnostic ignored "-Wpacked"
+  81:Drivers/CMSIS/Include/cmsis_gcc.h ****   #pragma GCC diagnostic ignored "-Wattributes"
+  82:Drivers/CMSIS/Include/cmsis_gcc.h ****   __PACKED_STRUCT T_UINT16_WRITE { uint16_t v; };
+  83:Drivers/CMSIS/Include/cmsis_gcc.h ****   #pragma GCC diagnostic pop
+  84:Drivers/CMSIS/Include/cmsis_gcc.h ****   #define __UNALIGNED_UINT16_WRITE(addr, val)    (void)((((struct T_UINT16_WRITE *)(void *)(addr))-
+  85:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+  86:Drivers/CMSIS/Include/cmsis_gcc.h **** #ifndef   __UNALIGNED_UINT16_READ
+  87:Drivers/CMSIS/Include/cmsis_gcc.h ****   #pragma GCC diagnostic push
+  88:Drivers/CMSIS/Include/cmsis_gcc.h ****   #pragma GCC diagnostic ignored "-Wpacked"
+  89:Drivers/CMSIS/Include/cmsis_gcc.h ****   #pragma GCC diagnostic ignored "-Wattributes"
+  90:Drivers/CMSIS/Include/cmsis_gcc.h ****   __PACKED_STRUCT T_UINT16_READ { uint16_t v; };
+  91:Drivers/CMSIS/Include/cmsis_gcc.h ****   #pragma GCC diagnostic pop
+  92:Drivers/CMSIS/Include/cmsis_gcc.h ****   #define __UNALIGNED_UINT16_READ(addr)          (((const struct T_UINT16_READ *)(const void *)(add
+  93:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+  94:Drivers/CMSIS/Include/cmsis_gcc.h **** #ifndef   __UNALIGNED_UINT32_WRITE
+  95:Drivers/CMSIS/Include/cmsis_gcc.h ****   #pragma GCC diagnostic push
+  96:Drivers/CMSIS/Include/cmsis_gcc.h ****   #pragma GCC diagnostic ignored "-Wpacked"
+  97:Drivers/CMSIS/Include/cmsis_gcc.h ****   #pragma GCC diagnostic ignored "-Wattributes"
+  98:Drivers/CMSIS/Include/cmsis_gcc.h ****   __PACKED_STRUCT T_UINT32_WRITE { uint32_t v; };
+  99:Drivers/CMSIS/Include/cmsis_gcc.h ****   #pragma GCC diagnostic pop
+ 100:Drivers/CMSIS/Include/cmsis_gcc.h ****   #define __UNALIGNED_UINT32_WRITE(addr, val)    (void)((((struct T_UINT32_WRITE *)(void *)(addr))-
+ 101:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+ 102:Drivers/CMSIS/Include/cmsis_gcc.h **** #ifndef   __UNALIGNED_UINT32_READ
+ 103:Drivers/CMSIS/Include/cmsis_gcc.h ****   #pragma GCC diagnostic push
+ 104:Drivers/CMSIS/Include/cmsis_gcc.h ****   #pragma GCC diagnostic ignored "-Wpacked"
+ 105:Drivers/CMSIS/Include/cmsis_gcc.h ****   #pragma GCC diagnostic ignored "-Wattributes"
+ 106:Drivers/CMSIS/Include/cmsis_gcc.h ****   __PACKED_STRUCT T_UINT32_READ { uint32_t v; };
+ 107:Drivers/CMSIS/Include/cmsis_gcc.h ****   #pragma GCC diagnostic pop
+ 108:Drivers/CMSIS/Include/cmsis_gcc.h ****   #define __UNALIGNED_UINT32_READ(addr)          (((const struct T_UINT32_READ *)(const void *)(add
+ 109:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+ 110:Drivers/CMSIS/Include/cmsis_gcc.h **** #ifndef   __ALIGNED
+ 111:Drivers/CMSIS/Include/cmsis_gcc.h ****   #define __ALIGNED(x)                           __attribute__((aligned(x)))
+ 112:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+ 113:Drivers/CMSIS/Include/cmsis_gcc.h **** #ifndef   __RESTRICT
+ARM GAS  /tmp/ccBgdvey.s 			page 18
+
+
+ 114:Drivers/CMSIS/Include/cmsis_gcc.h ****   #define __RESTRICT                             __restrict
+ 115:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+ 116:Drivers/CMSIS/Include/cmsis_gcc.h **** #ifndef   __COMPILER_BARRIER
+ 117:Drivers/CMSIS/Include/cmsis_gcc.h ****   #define __COMPILER_BARRIER()                   __ASM volatile("":::"memory")
+ 118:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+ 119:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 120:Drivers/CMSIS/Include/cmsis_gcc.h **** /* #########################  Startup and Lowlevel Init  ######################## */
+ 121:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 122:Drivers/CMSIS/Include/cmsis_gcc.h **** #ifndef __PROGRAM_START
+ 123:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 124:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 125:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   Initializes data and bss sections
+ 126:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details This default implementations initialized all data and additional bss
+ 127:Drivers/CMSIS/Include/cmsis_gcc.h ****            sections relying on .copy.table and .zero.table specified properly
+ 128:Drivers/CMSIS/Include/cmsis_gcc.h ****            in the used linker script.
+ 129:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 130:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 131:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE __NO_RETURN void __cmsis_start(void)
+ 132:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 133:Drivers/CMSIS/Include/cmsis_gcc.h ****   extern void _start(void) __NO_RETURN;
+ 134:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 135:Drivers/CMSIS/Include/cmsis_gcc.h ****   typedef struct {
+ 136:Drivers/CMSIS/Include/cmsis_gcc.h ****     uint32_t const* src;
+ 137:Drivers/CMSIS/Include/cmsis_gcc.h ****     uint32_t* dest;
+ 138:Drivers/CMSIS/Include/cmsis_gcc.h ****     uint32_t  wlen;
+ 139:Drivers/CMSIS/Include/cmsis_gcc.h ****   } __copy_table_t;
+ 140:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 141:Drivers/CMSIS/Include/cmsis_gcc.h ****   typedef struct {
+ 142:Drivers/CMSIS/Include/cmsis_gcc.h ****     uint32_t* dest;
+ 143:Drivers/CMSIS/Include/cmsis_gcc.h ****     uint32_t  wlen;
+ 144:Drivers/CMSIS/Include/cmsis_gcc.h ****   } __zero_table_t;
+ 145:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 146:Drivers/CMSIS/Include/cmsis_gcc.h ****   extern const __copy_table_t __copy_table_start__;
+ 147:Drivers/CMSIS/Include/cmsis_gcc.h ****   extern const __copy_table_t __copy_table_end__;
+ 148:Drivers/CMSIS/Include/cmsis_gcc.h ****   extern const __zero_table_t __zero_table_start__;
+ 149:Drivers/CMSIS/Include/cmsis_gcc.h ****   extern const __zero_table_t __zero_table_end__;
+ 150:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 151:Drivers/CMSIS/Include/cmsis_gcc.h ****   for (__copy_table_t const* pTable = &__copy_table_start__; pTable < &__copy_table_end__; ++pTable
+ 152:Drivers/CMSIS/Include/cmsis_gcc.h ****     for(uint32_t i=0u; i<pTable->wlen; ++i) {
+ 153:Drivers/CMSIS/Include/cmsis_gcc.h ****       pTable->dest[i] = pTable->src[i];
+ 154:Drivers/CMSIS/Include/cmsis_gcc.h ****     }
+ 155:Drivers/CMSIS/Include/cmsis_gcc.h ****   }
+ 156:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 157:Drivers/CMSIS/Include/cmsis_gcc.h ****   for (__zero_table_t const* pTable = &__zero_table_start__; pTable < &__zero_table_end__; ++pTable
+ 158:Drivers/CMSIS/Include/cmsis_gcc.h ****     for(uint32_t i=0u; i<pTable->wlen; ++i) {
+ 159:Drivers/CMSIS/Include/cmsis_gcc.h ****       pTable->dest[i] = 0u;
+ 160:Drivers/CMSIS/Include/cmsis_gcc.h ****     }
+ 161:Drivers/CMSIS/Include/cmsis_gcc.h ****   }
+ 162:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 163:Drivers/CMSIS/Include/cmsis_gcc.h ****   _start();
+ 164:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 165:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 166:Drivers/CMSIS/Include/cmsis_gcc.h **** #define __PROGRAM_START           __cmsis_start
+ 167:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+ 168:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 169:Drivers/CMSIS/Include/cmsis_gcc.h **** #ifndef __INITIAL_SP
+ 170:Drivers/CMSIS/Include/cmsis_gcc.h **** #define __INITIAL_SP              __StackTop
+ARM GAS  /tmp/ccBgdvey.s 			page 19
+
+
+ 171:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+ 172:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 173:Drivers/CMSIS/Include/cmsis_gcc.h **** #ifndef __STACK_LIMIT
+ 174:Drivers/CMSIS/Include/cmsis_gcc.h **** #define __STACK_LIMIT             __StackLimit
+ 175:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+ 176:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 177:Drivers/CMSIS/Include/cmsis_gcc.h **** #ifndef __VECTOR_TABLE
+ 178:Drivers/CMSIS/Include/cmsis_gcc.h **** #define __VECTOR_TABLE            __Vectors
+ 179:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+ 180:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 181:Drivers/CMSIS/Include/cmsis_gcc.h **** #ifndef __VECTOR_TABLE_ATTRIBUTE
+ 182:Drivers/CMSIS/Include/cmsis_gcc.h **** #define __VECTOR_TABLE_ATTRIBUTE  __attribute__((used, section(".vectors")))
+ 183:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+ 184:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 185:Drivers/CMSIS/Include/cmsis_gcc.h **** #if defined (__ARM_FEATURE_CMSE) && (__ARM_FEATURE_CMSE == 3U)
+ 186:Drivers/CMSIS/Include/cmsis_gcc.h **** #ifndef __STACK_SEAL
+ 187:Drivers/CMSIS/Include/cmsis_gcc.h **** #define __STACK_SEAL              __StackSeal
+ 188:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+ 189:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 190:Drivers/CMSIS/Include/cmsis_gcc.h **** #ifndef __TZ_STACK_SEAL_SIZE
+ 191:Drivers/CMSIS/Include/cmsis_gcc.h **** #define __TZ_STACK_SEAL_SIZE      8U
+ 192:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+ 193:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 194:Drivers/CMSIS/Include/cmsis_gcc.h **** #ifndef __TZ_STACK_SEAL_VALUE
+ 195:Drivers/CMSIS/Include/cmsis_gcc.h **** #define __TZ_STACK_SEAL_VALUE     0xFEF5EDA5FEF5EDA5ULL
+ 196:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+ 197:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 198:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 199:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE void __TZ_set_STACKSEAL_S (uint32_t* stackTop) {
+ 200:Drivers/CMSIS/Include/cmsis_gcc.h ****   *((uint64_t *)stackTop) = __TZ_STACK_SEAL_VALUE;
+ 201:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 202:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+ 203:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 204:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 205:Drivers/CMSIS/Include/cmsis_gcc.h **** /* ##########################  Core Instruction Access  ######################### */
+ 206:Drivers/CMSIS/Include/cmsis_gcc.h **** /** \defgroup CMSIS_Core_InstructionInterface CMSIS Core Instruction Interface
+ 207:Drivers/CMSIS/Include/cmsis_gcc.h ****   Access to dedicated instructions
+ 208:Drivers/CMSIS/Include/cmsis_gcc.h ****   @{
+ 209:Drivers/CMSIS/Include/cmsis_gcc.h **** */
+ 210:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 211:Drivers/CMSIS/Include/cmsis_gcc.h **** /* Define macros for porting to both thumb1 and thumb2.
+ 212:Drivers/CMSIS/Include/cmsis_gcc.h ****  * For thumb1, use low register (r0-r7), specified by constraint "l"
+ 213:Drivers/CMSIS/Include/cmsis_gcc.h ****  * Otherwise, use general registers, specified by constraint "r" */
+ 214:Drivers/CMSIS/Include/cmsis_gcc.h **** #if defined (__thumb__) && !defined (__thumb2__)
+ 215:Drivers/CMSIS/Include/cmsis_gcc.h **** #define __CMSIS_GCC_OUT_REG(r) "=l" (r)
+ 216:Drivers/CMSIS/Include/cmsis_gcc.h **** #define __CMSIS_GCC_RW_REG(r) "+l" (r)
+ 217:Drivers/CMSIS/Include/cmsis_gcc.h **** #define __CMSIS_GCC_USE_REG(r) "l" (r)
+ 218:Drivers/CMSIS/Include/cmsis_gcc.h **** #else
+ 219:Drivers/CMSIS/Include/cmsis_gcc.h **** #define __CMSIS_GCC_OUT_REG(r) "=r" (r)
+ 220:Drivers/CMSIS/Include/cmsis_gcc.h **** #define __CMSIS_GCC_RW_REG(r) "+r" (r)
+ 221:Drivers/CMSIS/Include/cmsis_gcc.h **** #define __CMSIS_GCC_USE_REG(r) "r" (r)
+ 222:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+ 223:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 224:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 225:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   No Operation
+ 226:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details No Operation does nothing. This instruction can be used for code alignment purposes.
+ 227:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ARM GAS  /tmp/ccBgdvey.s 			page 20
+
+
+ 228:Drivers/CMSIS/Include/cmsis_gcc.h **** #define __NOP()                             __ASM volatile ("nop")
+ 229:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 230:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 231:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   Wait For Interrupt
+ 232:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Wait For Interrupt is a hint instruction that suspends execution until one of a number o
+ 233:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 234:Drivers/CMSIS/Include/cmsis_gcc.h **** #define __WFI()                             __ASM volatile ("wfi":::"memory")
+ 235:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 236:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 237:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 238:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   Wait For Event
+ 239:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Wait For Event is a hint instruction that permits the processor to enter
+ 240:Drivers/CMSIS/Include/cmsis_gcc.h ****            a low-power state until one of a number of events occurs.
+ 241:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 242:Drivers/CMSIS/Include/cmsis_gcc.h **** #define __WFE()                             __ASM volatile ("wfe":::"memory")
+ 243:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 244:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 245:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 246:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   Send Event
+ 247:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Send Event is a hint instruction. It causes an event to be signaled to the CPU.
+ 248:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 249:Drivers/CMSIS/Include/cmsis_gcc.h **** #define __SEV()                             __ASM volatile ("sev")
+ 250:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 251:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 252:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 253:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   Instruction Synchronization Barrier
+ 254:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Instruction Synchronization Barrier flushes the pipeline in the processor,
+ 255:Drivers/CMSIS/Include/cmsis_gcc.h ****            so that all instructions following the ISB are fetched from cache or memory,
+ 256:Drivers/CMSIS/Include/cmsis_gcc.h ****            after the instruction has been completed.
+ 257:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 258:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE void __ISB(void)
+ 259:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 260:Drivers/CMSIS/Include/cmsis_gcc.h ****   __ASM volatile ("isb 0xF":::"memory");
+ 261:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 262:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 263:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 264:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 265:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   Data Synchronization Barrier
+ 266:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Acts as a special kind of Data Memory Barrier.
+ 267:Drivers/CMSIS/Include/cmsis_gcc.h ****            It completes when all explicit memory accesses before this instruction complete.
+ 268:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 269:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE void __DSB(void)
+ 270:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 271:Drivers/CMSIS/Include/cmsis_gcc.h ****   __ASM volatile ("dsb 0xF":::"memory");
+ 272:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 273:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 274:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 275:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 276:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   Data Memory Barrier
+ 277:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Ensures the apparent order of the explicit memory operations before
+ 278:Drivers/CMSIS/Include/cmsis_gcc.h ****            and after the instruction, without ensuring their completion.
+ 279:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 280:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE void __DMB(void)
+ 281:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 282:Drivers/CMSIS/Include/cmsis_gcc.h ****   __ASM volatile ("dmb 0xF":::"memory");
+ 283:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 284:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ARM GAS  /tmp/ccBgdvey.s 			page 21
+
+
+ 285:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 286:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 287:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   Reverse byte order (32 bit)
+ 288:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Reverses the byte order in unsigned integer value. For example, 0x12345678 becomes 0x785
+ 289:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]    value  Value to reverse
+ 290:Drivers/CMSIS/Include/cmsis_gcc.h ****   \return               Reversed value
+ 291:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 292:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE uint32_t __REV(uint32_t value)
+ 293:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 294:Drivers/CMSIS/Include/cmsis_gcc.h **** #if (__GNUC__ > 4) || (__GNUC__ == 4 && __GNUC_MINOR__ >= 5)
+ 295:Drivers/CMSIS/Include/cmsis_gcc.h ****   return __builtin_bswap32(value);
+ 296:Drivers/CMSIS/Include/cmsis_gcc.h **** #else
+ 297:Drivers/CMSIS/Include/cmsis_gcc.h ****   uint32_t result;
+ 298:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 299:Drivers/CMSIS/Include/cmsis_gcc.h ****   __ASM ("rev %0, %1" : __CMSIS_GCC_OUT_REG (result) : __CMSIS_GCC_USE_REG (value) );
+ 300:Drivers/CMSIS/Include/cmsis_gcc.h ****   return result;
+ 301:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+ 302:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 303:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 304:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 305:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 306:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   Reverse byte order (16 bit)
+ 307:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Reverses the byte order within each halfword of a word. For example, 0x12345678 becomes 
+ 308:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]    value  Value to reverse
+ 309:Drivers/CMSIS/Include/cmsis_gcc.h ****   \return               Reversed value
+ 310:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 311:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE uint32_t __REV16(uint32_t value)
+ 312:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 313:Drivers/CMSIS/Include/cmsis_gcc.h ****   uint32_t result;
+ 314:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 315:Drivers/CMSIS/Include/cmsis_gcc.h ****   __ASM ("rev16 %0, %1" : __CMSIS_GCC_OUT_REG (result) : __CMSIS_GCC_USE_REG (value) );
+ 316:Drivers/CMSIS/Include/cmsis_gcc.h ****   return result;
+ 317:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 318:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 319:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 320:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 321:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   Reverse byte order (16 bit)
+ 322:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Reverses the byte order in a 16-bit value and returns the signed 16-bit result. For exam
+ 323:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]    value  Value to reverse
+ 324:Drivers/CMSIS/Include/cmsis_gcc.h ****   \return               Reversed value
+ 325:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 326:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE int16_t __REVSH(int16_t value)
+ 327:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 328:Drivers/CMSIS/Include/cmsis_gcc.h **** #if (__GNUC__ > 4) || (__GNUC__ == 4 && __GNUC_MINOR__ >= 8)
+ 329:Drivers/CMSIS/Include/cmsis_gcc.h ****   return (int16_t)__builtin_bswap16(value);
+ 330:Drivers/CMSIS/Include/cmsis_gcc.h **** #else
+ 331:Drivers/CMSIS/Include/cmsis_gcc.h ****   int16_t result;
+ 332:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 333:Drivers/CMSIS/Include/cmsis_gcc.h ****   __ASM ("revsh %0, %1" : __CMSIS_GCC_OUT_REG (result) : __CMSIS_GCC_USE_REG (value) );
+ 334:Drivers/CMSIS/Include/cmsis_gcc.h ****   return result;
+ 335:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+ 336:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 337:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 338:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 339:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 340:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   Rotate Right in unsigned value (32 bit)
+ 341:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Rotate Right (immediate) provides the value of the contents of a register rotated by a v
+ARM GAS  /tmp/ccBgdvey.s 			page 22
+
+
+ 342:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]    op1  Value to rotate
+ 343:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]    op2  Number of Bits to rotate
+ 344:Drivers/CMSIS/Include/cmsis_gcc.h ****   \return               Rotated value
+ 345:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 346:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE uint32_t __ROR(uint32_t op1, uint32_t op2)
+ 347:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 348:Drivers/CMSIS/Include/cmsis_gcc.h ****   op2 %= 32U;
+ 349:Drivers/CMSIS/Include/cmsis_gcc.h ****   if (op2 == 0U)
+ 350:Drivers/CMSIS/Include/cmsis_gcc.h ****   {
+ 351:Drivers/CMSIS/Include/cmsis_gcc.h ****     return op1;
+ 352:Drivers/CMSIS/Include/cmsis_gcc.h ****   }
+ 353:Drivers/CMSIS/Include/cmsis_gcc.h ****   return (op1 >> op2) | (op1 << (32U - op2));
+ 354:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 355:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 356:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 357:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 358:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   Breakpoint
+ 359:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Causes the processor to enter Debug state.
+ 360:Drivers/CMSIS/Include/cmsis_gcc.h ****            Debug tools can use this to investigate system state when the instruction at a particula
+ 361:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]    value  is ignored by the processor.
+ 362:Drivers/CMSIS/Include/cmsis_gcc.h ****                  If required, a debugger can use it to store additional information about the break
+ 363:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 364:Drivers/CMSIS/Include/cmsis_gcc.h **** #define __BKPT(value)                       __ASM volatile ("bkpt "#value)
+ 365:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 366:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 367:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 368:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   Reverse bit order of value
+ 369:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Reverses the bit order of the given value.
+ 370:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]    value  Value to reverse
+ 371:Drivers/CMSIS/Include/cmsis_gcc.h ****   \return               Reversed value
+ 372:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 373:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE uint32_t __RBIT(uint32_t value)
+ 374:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 375:Drivers/CMSIS/Include/cmsis_gcc.h ****   uint32_t result;
+ 376:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 377:Drivers/CMSIS/Include/cmsis_gcc.h **** #if ((defined (__ARM_ARCH_7M__      ) && (__ARM_ARCH_7M__      == 1)) || \
+ 378:Drivers/CMSIS/Include/cmsis_gcc.h ****      (defined (__ARM_ARCH_7EM__     ) && (__ARM_ARCH_7EM__     == 1)) || \
+ 379:Drivers/CMSIS/Include/cmsis_gcc.h ****      (defined (__ARM_ARCH_8M_MAIN__ ) && (__ARM_ARCH_8M_MAIN__ == 1))    )
+ 380:Drivers/CMSIS/Include/cmsis_gcc.h ****    __ASM ("rbit %0, %1" : "=r" (result) : "r" (value) );
+ 381:Drivers/CMSIS/Include/cmsis_gcc.h **** #else
+ 382:Drivers/CMSIS/Include/cmsis_gcc.h ****   uint32_t s = (4U /*sizeof(v)*/ * 8U) - 1U; /* extra shift needed at end */
+ 383:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 384:Drivers/CMSIS/Include/cmsis_gcc.h ****   result = value;                      /* r will be reversed bits of v; first get LSB of v */
+ 385:Drivers/CMSIS/Include/cmsis_gcc.h ****   for (value >>= 1U; value != 0U; value >>= 1U)
+ 386:Drivers/CMSIS/Include/cmsis_gcc.h ****   {
+ 387:Drivers/CMSIS/Include/cmsis_gcc.h ****     result <<= 1U;
+ 388:Drivers/CMSIS/Include/cmsis_gcc.h ****     result |= value & 1U;
+ 389:Drivers/CMSIS/Include/cmsis_gcc.h ****     s--;
+ 390:Drivers/CMSIS/Include/cmsis_gcc.h ****   }
+ 391:Drivers/CMSIS/Include/cmsis_gcc.h ****   result <<= s;                        /* shift when v's highest bits are zero */
+ 392:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+ 393:Drivers/CMSIS/Include/cmsis_gcc.h ****   return result;
+ 394:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 395:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 396:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 397:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 398:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   Count leading zeros
+ARM GAS  /tmp/ccBgdvey.s 			page 23
+
+
+ 399:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Counts the number of leading zeros of a data value.
+ 400:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]  value  Value to count the leading zeros
+ 401:Drivers/CMSIS/Include/cmsis_gcc.h ****   \return             number of leading zeros in value
+ 402:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 403:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE uint8_t __CLZ(uint32_t value)
+ 404:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 405:Drivers/CMSIS/Include/cmsis_gcc.h ****   /* Even though __builtin_clz produces a CLZ instruction on ARM, formally
+ 406:Drivers/CMSIS/Include/cmsis_gcc.h ****      __builtin_clz(0) is undefined behaviour, so handle this case specially.
+ 407:Drivers/CMSIS/Include/cmsis_gcc.h ****      This guarantees ARM-compatible results if happening to compile on a non-ARM
+ 408:Drivers/CMSIS/Include/cmsis_gcc.h ****      target, and ensures the compiler doesn't decide to activate any
+ 409:Drivers/CMSIS/Include/cmsis_gcc.h ****      optimisations using the logic "value was passed to __builtin_clz, so it
+ 410:Drivers/CMSIS/Include/cmsis_gcc.h ****      is non-zero".
+ 411:Drivers/CMSIS/Include/cmsis_gcc.h ****      ARM GCC 7.3 and possibly earlier will optimise this test away, leaving a
+ 412:Drivers/CMSIS/Include/cmsis_gcc.h ****      single CLZ instruction.
+ 413:Drivers/CMSIS/Include/cmsis_gcc.h ****    */
+ 414:Drivers/CMSIS/Include/cmsis_gcc.h ****   if (value == 0U)
+ 415:Drivers/CMSIS/Include/cmsis_gcc.h ****   {
+ 416:Drivers/CMSIS/Include/cmsis_gcc.h ****     return 32U;
+ 417:Drivers/CMSIS/Include/cmsis_gcc.h ****   }
+ 418:Drivers/CMSIS/Include/cmsis_gcc.h ****   return __builtin_clz(value);
+ 419:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 420:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 421:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 422:Drivers/CMSIS/Include/cmsis_gcc.h **** #if ((defined (__ARM_ARCH_7M__      ) && (__ARM_ARCH_7M__      == 1)) || \
+ 423:Drivers/CMSIS/Include/cmsis_gcc.h ****      (defined (__ARM_ARCH_7EM__     ) && (__ARM_ARCH_7EM__     == 1)) || \
+ 424:Drivers/CMSIS/Include/cmsis_gcc.h ****      (defined (__ARM_ARCH_8M_MAIN__ ) && (__ARM_ARCH_8M_MAIN__ == 1)) || \
+ 425:Drivers/CMSIS/Include/cmsis_gcc.h ****      (defined (__ARM_ARCH_8M_BASE__ ) && (__ARM_ARCH_8M_BASE__ == 1))    )
+ 426:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 427:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   LDR Exclusive (8 bit)
+ 428:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Executes a exclusive LDR instruction for 8 bit value.
+ 429:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]    ptr  Pointer to data
+ 430:Drivers/CMSIS/Include/cmsis_gcc.h ****   \return             value of type uint8_t at (*ptr)
+ 431:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 432:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE uint8_t __LDREXB(volatile uint8_t *addr)
+ 433:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 434:Drivers/CMSIS/Include/cmsis_gcc.h ****     uint32_t result;
+ 435:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 436:Drivers/CMSIS/Include/cmsis_gcc.h **** #if (__GNUC__ > 4) || (__GNUC__ == 4 && __GNUC_MINOR__ >= 8)
+ 437:Drivers/CMSIS/Include/cmsis_gcc.h ****    __ASM volatile ("ldrexb %0, %1" : "=r" (result) : "Q" (*addr) );
+ 438:Drivers/CMSIS/Include/cmsis_gcc.h **** #else
+ 439:Drivers/CMSIS/Include/cmsis_gcc.h ****     /* Prior to GCC 4.8, "Q" will be expanded to [rx, #0] which is not
+ 440:Drivers/CMSIS/Include/cmsis_gcc.h ****        accepted by assembler. So has to use following less efficient pattern.
+ 441:Drivers/CMSIS/Include/cmsis_gcc.h ****     */
+ 442:Drivers/CMSIS/Include/cmsis_gcc.h ****    __ASM volatile ("ldrexb %0, [%1]" : "=r" (result) : "r" (addr) : "memory" );
+ 443:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+ 444:Drivers/CMSIS/Include/cmsis_gcc.h ****    return ((uint8_t) result);    /* Add explicit type cast here */
+ 445:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 446:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 447:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 448:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 449:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   LDR Exclusive (16 bit)
+ 450:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Executes a exclusive LDR instruction for 16 bit values.
+ 451:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]    ptr  Pointer to data
+ 452:Drivers/CMSIS/Include/cmsis_gcc.h ****   \return        value of type uint16_t at (*ptr)
+ 453:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 454:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE uint16_t __LDREXH(volatile uint16_t *addr)
+ 455:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ARM GAS  /tmp/ccBgdvey.s 			page 24
+
+
+ 456:Drivers/CMSIS/Include/cmsis_gcc.h ****     uint32_t result;
+ 457:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 458:Drivers/CMSIS/Include/cmsis_gcc.h **** #if (__GNUC__ > 4) || (__GNUC__ == 4 && __GNUC_MINOR__ >= 8)
+ 459:Drivers/CMSIS/Include/cmsis_gcc.h ****    __ASM volatile ("ldrexh %0, %1" : "=r" (result) : "Q" (*addr) );
+ 460:Drivers/CMSIS/Include/cmsis_gcc.h **** #else
+ 461:Drivers/CMSIS/Include/cmsis_gcc.h ****     /* Prior to GCC 4.8, "Q" will be expanded to [rx, #0] which is not
+ 462:Drivers/CMSIS/Include/cmsis_gcc.h ****        accepted by assembler. So has to use following less efficient pattern.
+ 463:Drivers/CMSIS/Include/cmsis_gcc.h ****     */
+ 464:Drivers/CMSIS/Include/cmsis_gcc.h ****    __ASM volatile ("ldrexh %0, [%1]" : "=r" (result) : "r" (addr) : "memory" );
+ 465:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+ 466:Drivers/CMSIS/Include/cmsis_gcc.h ****    return ((uint16_t) result);    /* Add explicit type cast here */
+ 467:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 468:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 469:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 470:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 471:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   LDR Exclusive (32 bit)
+ 472:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Executes a exclusive LDR instruction for 32 bit values.
+ 473:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]    ptr  Pointer to data
+ 474:Drivers/CMSIS/Include/cmsis_gcc.h ****   \return        value of type uint32_t at (*ptr)
+ 475:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 476:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE uint32_t __LDREXW(volatile uint32_t *addr)
+ 477:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 478:Drivers/CMSIS/Include/cmsis_gcc.h ****     uint32_t result;
+ 479:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 480:Drivers/CMSIS/Include/cmsis_gcc.h ****    __ASM volatile ("ldrex %0, %1" : "=r" (result) : "Q" (*addr) );
+ 481:Drivers/CMSIS/Include/cmsis_gcc.h ****    return(result);
+ 482:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 483:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 484:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 485:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 486:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   STR Exclusive (8 bit)
+ 487:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Executes a exclusive STR instruction for 8 bit values.
+ 488:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]  value  Value to store
+ 489:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]    ptr  Pointer to location
+ 490:Drivers/CMSIS/Include/cmsis_gcc.h ****   \return          0  Function succeeded
+ 491:Drivers/CMSIS/Include/cmsis_gcc.h ****   \return          1  Function failed
+ 492:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 493:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE uint32_t __STREXB(uint8_t value, volatile uint8_t *addr)
+ 494:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 495:Drivers/CMSIS/Include/cmsis_gcc.h ****    uint32_t result;
+ 496:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 497:Drivers/CMSIS/Include/cmsis_gcc.h ****    __ASM volatile ("strexb %0, %2, %1" : "=&r" (result), "=Q" (*addr) : "r" ((uint32_t)value) );
+ 498:Drivers/CMSIS/Include/cmsis_gcc.h ****    return(result);
+ 499:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 500:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 501:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 502:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 503:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   STR Exclusive (16 bit)
+ 504:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Executes a exclusive STR instruction for 16 bit values.
+ 505:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]  value  Value to store
+ 506:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]    ptr  Pointer to location
+ 507:Drivers/CMSIS/Include/cmsis_gcc.h ****   \return          0  Function succeeded
+ 508:Drivers/CMSIS/Include/cmsis_gcc.h ****   \return          1  Function failed
+ 509:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 510:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE uint32_t __STREXH(uint16_t value, volatile uint16_t *addr)
+ 511:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 512:Drivers/CMSIS/Include/cmsis_gcc.h ****    uint32_t result;
+ARM GAS  /tmp/ccBgdvey.s 			page 25
+
+
+ 513:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 514:Drivers/CMSIS/Include/cmsis_gcc.h ****    __ASM volatile ("strexh %0, %2, %1" : "=&r" (result), "=Q" (*addr) : "r" ((uint32_t)value) );
+ 515:Drivers/CMSIS/Include/cmsis_gcc.h ****    return(result);
+ 516:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 517:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 518:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 519:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 520:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   STR Exclusive (32 bit)
+ 521:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Executes a exclusive STR instruction for 32 bit values.
+ 522:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]  value  Value to store
+ 523:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]    ptr  Pointer to location
+ 524:Drivers/CMSIS/Include/cmsis_gcc.h ****   \return          0  Function succeeded
+ 525:Drivers/CMSIS/Include/cmsis_gcc.h ****   \return          1  Function failed
+ 526:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 527:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE uint32_t __STREXW(uint32_t value, volatile uint32_t *addr)
+ 528:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 529:Drivers/CMSIS/Include/cmsis_gcc.h ****    uint32_t result;
+ 530:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 531:Drivers/CMSIS/Include/cmsis_gcc.h ****    __ASM volatile ("strex %0, %2, %1" : "=&r" (result), "=Q" (*addr) : "r" (value) );
+ 532:Drivers/CMSIS/Include/cmsis_gcc.h ****    return(result);
+ 533:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 534:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 535:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 536:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 537:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   Remove the exclusive lock
+ 538:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Removes the exclusive lock which is created by LDREX.
+ 539:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 540:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE void __CLREX(void)
+ 541:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 542:Drivers/CMSIS/Include/cmsis_gcc.h ****   __ASM volatile ("clrex" ::: "memory");
+ 543:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 544:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 545:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif /* ((defined (__ARM_ARCH_7M__      ) && (__ARM_ARCH_7M__      == 1)) || \
+ 546:Drivers/CMSIS/Include/cmsis_gcc.h ****            (defined (__ARM_ARCH_7EM__     ) && (__ARM_ARCH_7EM__     == 1)) || \
+ 547:Drivers/CMSIS/Include/cmsis_gcc.h ****            (defined (__ARM_ARCH_8M_MAIN__ ) && (__ARM_ARCH_8M_MAIN__ == 1)) || \
+ 548:Drivers/CMSIS/Include/cmsis_gcc.h ****            (defined (__ARM_ARCH_8M_BASE__ ) && (__ARM_ARCH_8M_BASE__ == 1))    ) */
+ 549:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 550:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 551:Drivers/CMSIS/Include/cmsis_gcc.h **** #if ((defined (__ARM_ARCH_7M__      ) && (__ARM_ARCH_7M__      == 1)) || \
+ 552:Drivers/CMSIS/Include/cmsis_gcc.h ****      (defined (__ARM_ARCH_7EM__     ) && (__ARM_ARCH_7EM__     == 1)) || \
+ 553:Drivers/CMSIS/Include/cmsis_gcc.h ****      (defined (__ARM_ARCH_8M_MAIN__ ) && (__ARM_ARCH_8M_MAIN__ == 1))    )
+ 554:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 555:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   Signed Saturate
+ 556:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Saturates a signed value.
+ 557:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]  ARG1  Value to be saturated
+ 558:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]  ARG2  Bit position to saturate to (1..32)
+ 559:Drivers/CMSIS/Include/cmsis_gcc.h ****   \return             Saturated value
+ 560:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 561:Drivers/CMSIS/Include/cmsis_gcc.h **** #define __SSAT(ARG1, ARG2) \
+ 562:Drivers/CMSIS/Include/cmsis_gcc.h **** __extension__ \
+ 563:Drivers/CMSIS/Include/cmsis_gcc.h **** ({                          \
+ 564:Drivers/CMSIS/Include/cmsis_gcc.h ****   int32_t __RES, __ARG1 = (ARG1); \
+ 565:Drivers/CMSIS/Include/cmsis_gcc.h ****   __ASM volatile ("ssat %0, %1, %2" : "=r" (__RES) :  "I" (ARG2), "r" (__ARG1) : "cc" ); \
+ 566:Drivers/CMSIS/Include/cmsis_gcc.h ****   __RES; \
+ 567:Drivers/CMSIS/Include/cmsis_gcc.h ****  })
+ 568:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 569:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ARM GAS  /tmp/ccBgdvey.s 			page 26
+
+
+ 570:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 571:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   Unsigned Saturate
+ 572:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Saturates an unsigned value.
+ 573:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]  ARG1  Value to be saturated
+ 574:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]  ARG2  Bit position to saturate to (0..31)
+ 575:Drivers/CMSIS/Include/cmsis_gcc.h ****   \return             Saturated value
+ 576:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 577:Drivers/CMSIS/Include/cmsis_gcc.h **** #define __USAT(ARG1, ARG2) \
+ 578:Drivers/CMSIS/Include/cmsis_gcc.h **** __extension__ \
+ 579:Drivers/CMSIS/Include/cmsis_gcc.h **** ({                          \
+ 580:Drivers/CMSIS/Include/cmsis_gcc.h ****   uint32_t __RES, __ARG1 = (ARG1); \
+ 581:Drivers/CMSIS/Include/cmsis_gcc.h ****   __ASM volatile ("usat %0, %1, %2" : "=r" (__RES) :  "I" (ARG2), "r" (__ARG1) : "cc" ); \
+ 582:Drivers/CMSIS/Include/cmsis_gcc.h ****   __RES; \
+ 583:Drivers/CMSIS/Include/cmsis_gcc.h ****  })
+ 584:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 585:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 586:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 587:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   Rotate Right with Extend (32 bit)
+ 588:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Moves each bit of a bitstring right by one bit.
+ 589:Drivers/CMSIS/Include/cmsis_gcc.h ****            The carry input is shifted in at the left end of the bitstring.
+ 590:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]    value  Value to rotate
+ 591:Drivers/CMSIS/Include/cmsis_gcc.h ****   \return               Rotated value
+ 592:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 593:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE uint32_t __RRX(uint32_t value)
+ 594:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 595:Drivers/CMSIS/Include/cmsis_gcc.h ****   uint32_t result;
+ 596:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 597:Drivers/CMSIS/Include/cmsis_gcc.h ****   __ASM volatile ("rrx %0, %1" : __CMSIS_GCC_OUT_REG (result) : __CMSIS_GCC_USE_REG (value) );
+ 598:Drivers/CMSIS/Include/cmsis_gcc.h ****   return(result);
+ 599:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 600:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 601:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 602:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 603:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   LDRT Unprivileged (8 bit)
+ 604:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Executes a Unprivileged LDRT instruction for 8 bit value.
+ 605:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]    ptr  Pointer to data
+ 606:Drivers/CMSIS/Include/cmsis_gcc.h ****   \return             value of type uint8_t at (*ptr)
+ 607:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 608:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE uint8_t __LDRBT(volatile uint8_t *ptr)
+ 609:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 610:Drivers/CMSIS/Include/cmsis_gcc.h ****     uint32_t result;
+ 611:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 612:Drivers/CMSIS/Include/cmsis_gcc.h **** #if (__GNUC__ > 4) || (__GNUC__ == 4 && __GNUC_MINOR__ >= 8)
+ 613:Drivers/CMSIS/Include/cmsis_gcc.h ****    __ASM volatile ("ldrbt %0, %1" : "=r" (result) : "Q" (*ptr) );
+ 614:Drivers/CMSIS/Include/cmsis_gcc.h **** #else
+ 615:Drivers/CMSIS/Include/cmsis_gcc.h ****     /* Prior to GCC 4.8, "Q" will be expanded to [rx, #0] which is not
+ 616:Drivers/CMSIS/Include/cmsis_gcc.h ****        accepted by assembler. So has to use following less efficient pattern.
+ 617:Drivers/CMSIS/Include/cmsis_gcc.h ****     */
+ 618:Drivers/CMSIS/Include/cmsis_gcc.h ****    __ASM volatile ("ldrbt %0, [%1]" : "=r" (result) : "r" (ptr) : "memory" );
+ 619:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+ 620:Drivers/CMSIS/Include/cmsis_gcc.h ****    return ((uint8_t) result);    /* Add explicit type cast here */
+ 621:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 622:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 623:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 624:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 625:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   LDRT Unprivileged (16 bit)
+ 626:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Executes a Unprivileged LDRT instruction for 16 bit values.
+ARM GAS  /tmp/ccBgdvey.s 			page 27
+
+
+ 627:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]    ptr  Pointer to data
+ 628:Drivers/CMSIS/Include/cmsis_gcc.h ****   \return        value of type uint16_t at (*ptr)
+ 629:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 630:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE uint16_t __LDRHT(volatile uint16_t *ptr)
+ 631:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 632:Drivers/CMSIS/Include/cmsis_gcc.h ****     uint32_t result;
+ 633:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 634:Drivers/CMSIS/Include/cmsis_gcc.h **** #if (__GNUC__ > 4) || (__GNUC__ == 4 && __GNUC_MINOR__ >= 8)
+ 635:Drivers/CMSIS/Include/cmsis_gcc.h ****    __ASM volatile ("ldrht %0, %1" : "=r" (result) : "Q" (*ptr) );
+ 636:Drivers/CMSIS/Include/cmsis_gcc.h **** #else
+ 637:Drivers/CMSIS/Include/cmsis_gcc.h ****     /* Prior to GCC 4.8, "Q" will be expanded to [rx, #0] which is not
+ 638:Drivers/CMSIS/Include/cmsis_gcc.h ****        accepted by assembler. So has to use following less efficient pattern.
+ 639:Drivers/CMSIS/Include/cmsis_gcc.h ****     */
+ 640:Drivers/CMSIS/Include/cmsis_gcc.h ****    __ASM volatile ("ldrht %0, [%1]" : "=r" (result) : "r" (ptr) : "memory" );
+ 641:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif
+ 642:Drivers/CMSIS/Include/cmsis_gcc.h ****    return ((uint16_t) result);    /* Add explicit type cast here */
+ 643:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 644:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 645:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 646:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 647:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   LDRT Unprivileged (32 bit)
+ 648:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Executes a Unprivileged LDRT instruction for 32 bit values.
+ 649:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]    ptr  Pointer to data
+ 650:Drivers/CMSIS/Include/cmsis_gcc.h ****   \return        value of type uint32_t at (*ptr)
+ 651:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 652:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE uint32_t __LDRT(volatile uint32_t *ptr)
+ 653:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 654:Drivers/CMSIS/Include/cmsis_gcc.h ****     uint32_t result;
+ 655:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 656:Drivers/CMSIS/Include/cmsis_gcc.h ****    __ASM volatile ("ldrt %0, %1" : "=r" (result) : "Q" (*ptr) );
+ 657:Drivers/CMSIS/Include/cmsis_gcc.h ****    return(result);
+ 658:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 659:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 660:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 661:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 662:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   STRT Unprivileged (8 bit)
+ 663:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Executes a Unprivileged STRT instruction for 8 bit values.
+ 664:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]  value  Value to store
+ 665:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]    ptr  Pointer to location
+ 666:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 667:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE void __STRBT(uint8_t value, volatile uint8_t *ptr)
+ 668:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 669:Drivers/CMSIS/Include/cmsis_gcc.h ****    __ASM volatile ("strbt %1, %0" : "=Q" (*ptr) : "r" ((uint32_t)value) );
+ 670:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 671:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 672:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 673:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 674:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   STRT Unprivileged (16 bit)
+ 675:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Executes a Unprivileged STRT instruction for 16 bit values.
+ 676:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]  value  Value to store
+ 677:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]    ptr  Pointer to location
+ 678:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 679:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE void __STRHT(uint16_t value, volatile uint16_t *ptr)
+ 680:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 681:Drivers/CMSIS/Include/cmsis_gcc.h ****    __ASM volatile ("strht %1, %0" : "=Q" (*ptr) : "r" ((uint32_t)value) );
+ 682:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 683:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ARM GAS  /tmp/ccBgdvey.s 			page 28
+
+
+ 684:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 685:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 686:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   STRT Unprivileged (32 bit)
+ 687:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Executes a Unprivileged STRT instruction for 32 bit values.
+ 688:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]  value  Value to store
+ 689:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]    ptr  Pointer to location
+ 690:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 691:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE void __STRT(uint32_t value, volatile uint32_t *ptr)
+ 692:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 693:Drivers/CMSIS/Include/cmsis_gcc.h ****    __ASM volatile ("strt %1, %0" : "=Q" (*ptr) : "r" (value) );
+ 694:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 695:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 696:Drivers/CMSIS/Include/cmsis_gcc.h **** #else  /* ((defined (__ARM_ARCH_7M__      ) && (__ARM_ARCH_7M__      == 1)) || \
+ 697:Drivers/CMSIS/Include/cmsis_gcc.h ****            (defined (__ARM_ARCH_7EM__     ) && (__ARM_ARCH_7EM__     == 1)) || \
+ 698:Drivers/CMSIS/Include/cmsis_gcc.h ****            (defined (__ARM_ARCH_8M_MAIN__ ) && (__ARM_ARCH_8M_MAIN__ == 1))    ) */
+ 699:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 700:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 701:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   Signed Saturate
+ 702:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Saturates a signed value.
+ 703:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]  value  Value to be saturated
+ 704:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]    sat  Bit position to saturate to (1..32)
+ 705:Drivers/CMSIS/Include/cmsis_gcc.h ****   \return             Saturated value
+ 706:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 707:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE int32_t __SSAT(int32_t val, uint32_t sat)
+ 708:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 709:Drivers/CMSIS/Include/cmsis_gcc.h ****   if ((sat >= 1U) && (sat <= 32U))
+ 710:Drivers/CMSIS/Include/cmsis_gcc.h ****   {
+ 711:Drivers/CMSIS/Include/cmsis_gcc.h ****     const int32_t max = (int32_t)((1U << (sat - 1U)) - 1U);
+ 712:Drivers/CMSIS/Include/cmsis_gcc.h ****     const int32_t min = -1 - max ;
+ 713:Drivers/CMSIS/Include/cmsis_gcc.h ****     if (val > max)
+ 714:Drivers/CMSIS/Include/cmsis_gcc.h ****     {
+ 715:Drivers/CMSIS/Include/cmsis_gcc.h ****       return max;
+ 716:Drivers/CMSIS/Include/cmsis_gcc.h ****     }
+ 717:Drivers/CMSIS/Include/cmsis_gcc.h ****     else if (val < min)
+ 718:Drivers/CMSIS/Include/cmsis_gcc.h ****     {
+ 719:Drivers/CMSIS/Include/cmsis_gcc.h ****       return min;
+ 720:Drivers/CMSIS/Include/cmsis_gcc.h ****     }
+ 721:Drivers/CMSIS/Include/cmsis_gcc.h ****   }
+ 722:Drivers/CMSIS/Include/cmsis_gcc.h ****   return val;
+ 723:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 724:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 725:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 726:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   Unsigned Saturate
+ 727:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Saturates an unsigned value.
+ 728:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]  value  Value to be saturated
+ 729:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]    sat  Bit position to saturate to (0..31)
+ 730:Drivers/CMSIS/Include/cmsis_gcc.h ****   \return             Saturated value
+ 731:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 732:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE uint32_t __USAT(int32_t val, uint32_t sat)
+ 733:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 734:Drivers/CMSIS/Include/cmsis_gcc.h ****   if (sat <= 31U)
+ 735:Drivers/CMSIS/Include/cmsis_gcc.h ****   {
+ 736:Drivers/CMSIS/Include/cmsis_gcc.h ****     const uint32_t max = ((1U << sat) - 1U);
+ 737:Drivers/CMSIS/Include/cmsis_gcc.h ****     if (val > (int32_t)max)
+ 738:Drivers/CMSIS/Include/cmsis_gcc.h ****     {
+ 739:Drivers/CMSIS/Include/cmsis_gcc.h ****       return max;
+ 740:Drivers/CMSIS/Include/cmsis_gcc.h ****     }
+ARM GAS  /tmp/ccBgdvey.s 			page 29
+
+
+ 741:Drivers/CMSIS/Include/cmsis_gcc.h ****     else if (val < 0)
+ 742:Drivers/CMSIS/Include/cmsis_gcc.h ****     {
+ 743:Drivers/CMSIS/Include/cmsis_gcc.h ****       return 0U;
+ 744:Drivers/CMSIS/Include/cmsis_gcc.h ****     }
+ 745:Drivers/CMSIS/Include/cmsis_gcc.h ****   }
+ 746:Drivers/CMSIS/Include/cmsis_gcc.h ****   return (uint32_t)val;
+ 747:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 748:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 749:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif /* ((defined (__ARM_ARCH_7M__      ) && (__ARM_ARCH_7M__      == 1)) || \
+ 750:Drivers/CMSIS/Include/cmsis_gcc.h ****            (defined (__ARM_ARCH_7EM__     ) && (__ARM_ARCH_7EM__     == 1)) || \
+ 751:Drivers/CMSIS/Include/cmsis_gcc.h ****            (defined (__ARM_ARCH_8M_MAIN__ ) && (__ARM_ARCH_8M_MAIN__ == 1))    ) */
+ 752:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 753:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 754:Drivers/CMSIS/Include/cmsis_gcc.h **** #if ((defined (__ARM_ARCH_8M_MAIN__ ) && (__ARM_ARCH_8M_MAIN__ == 1)) || \
+ 755:Drivers/CMSIS/Include/cmsis_gcc.h ****      (defined (__ARM_ARCH_8M_BASE__ ) && (__ARM_ARCH_8M_BASE__ == 1))    )
+ 756:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 757:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   Load-Acquire (8 bit)
+ 758:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Executes a LDAB instruction for 8 bit value.
+ 759:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]    ptr  Pointer to data
+ 760:Drivers/CMSIS/Include/cmsis_gcc.h ****   \return             value of type uint8_t at (*ptr)
+ 761:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 762:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE uint8_t __LDAB(volatile uint8_t *ptr)
+ 763:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 764:Drivers/CMSIS/Include/cmsis_gcc.h ****     uint32_t result;
+ 765:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 766:Drivers/CMSIS/Include/cmsis_gcc.h ****    __ASM volatile ("ldab %0, %1" : "=r" (result) : "Q" (*ptr) : "memory" );
+ 767:Drivers/CMSIS/Include/cmsis_gcc.h ****    return ((uint8_t) result);
+ 768:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 769:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 770:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 771:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 772:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   Load-Acquire (16 bit)
+ 773:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Executes a LDAH instruction for 16 bit values.
+ 774:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]    ptr  Pointer to data
+ 775:Drivers/CMSIS/Include/cmsis_gcc.h ****   \return        value of type uint16_t at (*ptr)
+ 776:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 777:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE uint16_t __LDAH(volatile uint16_t *ptr)
+ 778:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 779:Drivers/CMSIS/Include/cmsis_gcc.h ****     uint32_t result;
+ 780:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 781:Drivers/CMSIS/Include/cmsis_gcc.h ****    __ASM volatile ("ldah %0, %1" : "=r" (result) : "Q" (*ptr) : "memory" );
+ 782:Drivers/CMSIS/Include/cmsis_gcc.h ****    return ((uint16_t) result);
+ 783:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 784:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 785:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 786:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 787:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   Load-Acquire (32 bit)
+ 788:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Executes a LDA instruction for 32 bit values.
+ 789:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]    ptr  Pointer to data
+ 790:Drivers/CMSIS/Include/cmsis_gcc.h ****   \return        value of type uint32_t at (*ptr)
+ 791:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 792:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE uint32_t __LDA(volatile uint32_t *ptr)
+ 793:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 794:Drivers/CMSIS/Include/cmsis_gcc.h ****     uint32_t result;
+ 795:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 796:Drivers/CMSIS/Include/cmsis_gcc.h ****    __ASM volatile ("lda %0, %1" : "=r" (result) : "Q" (*ptr) : "memory" );
+ 797:Drivers/CMSIS/Include/cmsis_gcc.h ****    return(result);
+ARM GAS  /tmp/ccBgdvey.s 			page 30
+
+
+ 798:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 799:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 800:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 801:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 802:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   Store-Release (8 bit)
+ 803:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Executes a STLB instruction for 8 bit values.
+ 804:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]  value  Value to store
+ 805:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]    ptr  Pointer to location
+ 806:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 807:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE void __STLB(uint8_t value, volatile uint8_t *ptr)
+ 808:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 809:Drivers/CMSIS/Include/cmsis_gcc.h ****    __ASM volatile ("stlb %1, %0" : "=Q" (*ptr) : "r" ((uint32_t)value) : "memory" );
+ 810:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 811:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 812:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 813:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 814:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   Store-Release (16 bit)
+ 815:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Executes a STLH instruction for 16 bit values.
+ 816:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]  value  Value to store
+ 817:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]    ptr  Pointer to location
+ 818:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 819:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE void __STLH(uint16_t value, volatile uint16_t *ptr)
+ 820:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 821:Drivers/CMSIS/Include/cmsis_gcc.h ****    __ASM volatile ("stlh %1, %0" : "=Q" (*ptr) : "r" ((uint32_t)value) : "memory" );
+ 822:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 823:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 824:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 825:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 826:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   Store-Release (32 bit)
+ 827:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Executes a STL instruction for 32 bit values.
+ 828:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]  value  Value to store
+ 829:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]    ptr  Pointer to location
+ 830:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 831:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE void __STL(uint32_t value, volatile uint32_t *ptr)
+ 832:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 833:Drivers/CMSIS/Include/cmsis_gcc.h ****    __ASM volatile ("stl %1, %0" : "=Q" (*ptr) : "r" ((uint32_t)value) : "memory" );
+ 834:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 835:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 836:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 837:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 838:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   Load-Acquire Exclusive (8 bit)
+ 839:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Executes a LDAB exclusive instruction for 8 bit value.
+ 840:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]    ptr  Pointer to data
+ 841:Drivers/CMSIS/Include/cmsis_gcc.h ****   \return             value of type uint8_t at (*ptr)
+ 842:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 843:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE uint8_t __LDAEXB(volatile uint8_t *ptr)
+ 844:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 845:Drivers/CMSIS/Include/cmsis_gcc.h ****     uint32_t result;
+ 846:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 847:Drivers/CMSIS/Include/cmsis_gcc.h ****    __ASM volatile ("ldaexb %0, %1" : "=r" (result) : "Q" (*ptr) : "memory" );
+ 848:Drivers/CMSIS/Include/cmsis_gcc.h ****    return ((uint8_t) result);
+ 849:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 850:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 851:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 852:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 853:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   Load-Acquire Exclusive (16 bit)
+ 854:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Executes a LDAH exclusive instruction for 16 bit values.
+ARM GAS  /tmp/ccBgdvey.s 			page 31
+
+
+ 855:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]    ptr  Pointer to data
+ 856:Drivers/CMSIS/Include/cmsis_gcc.h ****   \return        value of type uint16_t at (*ptr)
+ 857:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 858:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE uint16_t __LDAEXH(volatile uint16_t *ptr)
+ 859:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 860:Drivers/CMSIS/Include/cmsis_gcc.h ****     uint32_t result;
+ 861:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 862:Drivers/CMSIS/Include/cmsis_gcc.h ****    __ASM volatile ("ldaexh %0, %1" : "=r" (result) : "Q" (*ptr) : "memory" );
+ 863:Drivers/CMSIS/Include/cmsis_gcc.h ****    return ((uint16_t) result);
+ 864:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 865:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 866:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 867:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 868:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   Load-Acquire Exclusive (32 bit)
+ 869:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Executes a LDA exclusive instruction for 32 bit values.
+ 870:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]    ptr  Pointer to data
+ 871:Drivers/CMSIS/Include/cmsis_gcc.h ****   \return        value of type uint32_t at (*ptr)
+ 872:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 873:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE uint32_t __LDAEX(volatile uint32_t *ptr)
+ 874:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 875:Drivers/CMSIS/Include/cmsis_gcc.h ****     uint32_t result;
+ 876:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 877:Drivers/CMSIS/Include/cmsis_gcc.h ****    __ASM volatile ("ldaex %0, %1" : "=r" (result) : "Q" (*ptr) : "memory" );
+ 878:Drivers/CMSIS/Include/cmsis_gcc.h ****    return(result);
+ 879:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 880:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 881:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 882:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 883:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   Store-Release Exclusive (8 bit)
+ 884:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Executes a STLB exclusive instruction for 8 bit values.
+ 885:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]  value  Value to store
+ 886:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]    ptr  Pointer to location
+ 887:Drivers/CMSIS/Include/cmsis_gcc.h ****   \return          0  Function succeeded
+ 888:Drivers/CMSIS/Include/cmsis_gcc.h ****   \return          1  Function failed
+ 889:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 890:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE uint32_t __STLEXB(uint8_t value, volatile uint8_t *ptr)
+ 891:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 892:Drivers/CMSIS/Include/cmsis_gcc.h ****    uint32_t result;
+ 893:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 894:Drivers/CMSIS/Include/cmsis_gcc.h ****    __ASM volatile ("stlexb %0, %2, %1" : "=&r" (result), "=Q" (*ptr) : "r" ((uint32_t)value) : "mem
+ 895:Drivers/CMSIS/Include/cmsis_gcc.h ****    return(result);
+ 896:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 897:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 898:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 899:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 900:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   Store-Release Exclusive (16 bit)
+ 901:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Executes a STLH exclusive instruction for 16 bit values.
+ 902:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]  value  Value to store
+ 903:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]    ptr  Pointer to location
+ 904:Drivers/CMSIS/Include/cmsis_gcc.h ****   \return          0  Function succeeded
+ 905:Drivers/CMSIS/Include/cmsis_gcc.h ****   \return          1  Function failed
+ 906:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 907:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE uint32_t __STLEXH(uint16_t value, volatile uint16_t *ptr)
+ 908:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 909:Drivers/CMSIS/Include/cmsis_gcc.h ****    uint32_t result;
+ 910:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 911:Drivers/CMSIS/Include/cmsis_gcc.h ****    __ASM volatile ("stlexh %0, %2, %1" : "=&r" (result), "=Q" (*ptr) : "r" ((uint32_t)value) : "mem
+ARM GAS  /tmp/ccBgdvey.s 			page 32
+
+
+ 912:Drivers/CMSIS/Include/cmsis_gcc.h ****    return(result);
+ 913:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 914:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 915:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 916:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 917:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   Store-Release Exclusive (32 bit)
+ 918:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Executes a STL exclusive instruction for 32 bit values.
+ 919:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]  value  Value to store
+ 920:Drivers/CMSIS/Include/cmsis_gcc.h ****   \param [in]    ptr  Pointer to location
+ 921:Drivers/CMSIS/Include/cmsis_gcc.h ****   \return          0  Function succeeded
+ 922:Drivers/CMSIS/Include/cmsis_gcc.h ****   \return          1  Function failed
+ 923:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 924:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE uint32_t __STLEX(uint32_t value, volatile uint32_t *ptr)
+ 925:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 926:Drivers/CMSIS/Include/cmsis_gcc.h ****    uint32_t result;
+ 927:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 928:Drivers/CMSIS/Include/cmsis_gcc.h ****    __ASM volatile ("stlex %0, %2, %1" : "=&r" (result), "=Q" (*ptr) : "r" ((uint32_t)value) : "memo
+ 929:Drivers/CMSIS/Include/cmsis_gcc.h ****    return(result);
+ 930:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 931:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 932:Drivers/CMSIS/Include/cmsis_gcc.h **** #endif /* ((defined (__ARM_ARCH_8M_MAIN__ ) && (__ARM_ARCH_8M_MAIN__ == 1)) || \
+ 933:Drivers/CMSIS/Include/cmsis_gcc.h ****            (defined (__ARM_ARCH_8M_BASE__ ) && (__ARM_ARCH_8M_BASE__ == 1))    ) */
+ 934:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 935:Drivers/CMSIS/Include/cmsis_gcc.h **** /*@}*/ /* end of group CMSIS_Core_InstructionInterface */
+ 936:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 937:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 938:Drivers/CMSIS/Include/cmsis_gcc.h **** /* ###########################  Core Function Access  ########################### */
+ 939:Drivers/CMSIS/Include/cmsis_gcc.h **** /** \ingroup  CMSIS_Core_FunctionInterface
+ 940:Drivers/CMSIS/Include/cmsis_gcc.h ****     \defgroup CMSIS_Core_RegAccFunctions CMSIS Core Register Access Functions
+ 941:Drivers/CMSIS/Include/cmsis_gcc.h ****   @{
+ 942:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 943:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 944:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 945:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   Enable IRQ Interrupts
+ 946:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Enables IRQ interrupts by clearing special-purpose register PRIMASK.
+ 947:Drivers/CMSIS/Include/cmsis_gcc.h ****            Can only be executed in Privileged modes.
+ 948:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 949:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE void __enable_irq(void)
+ 950:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 951:Drivers/CMSIS/Include/cmsis_gcc.h ****   __ASM volatile ("cpsie i" : : : "memory");
+ 952:Drivers/CMSIS/Include/cmsis_gcc.h **** }
+ 953:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 954:Drivers/CMSIS/Include/cmsis_gcc.h **** 
+ 955:Drivers/CMSIS/Include/cmsis_gcc.h **** /**
+ 956:Drivers/CMSIS/Include/cmsis_gcc.h ****   \brief   Disable IRQ Interrupts
+ 957:Drivers/CMSIS/Include/cmsis_gcc.h ****   \details Disables IRQ interrupts by setting special-purpose register PRIMASK.
+ 958:Drivers/CMSIS/Include/cmsis_gcc.h ****            Can only be executed in Privileged modes.
+ 959:Drivers/CMSIS/Include/cmsis_gcc.h ****  */
+ 960:Drivers/CMSIS/Include/cmsis_gcc.h **** __STATIC_FORCEINLINE void __disable_irq(void)
+ 460              		.loc 2 960 27 view .LVU106
+ 461              	.LBB11:
+ 961:Drivers/CMSIS/Include/cmsis_gcc.h **** {
+ 962:Drivers/CMSIS/Include/cmsis_gcc.h ****   __ASM volatile ("cpsid i" : : : "memory");
+ 462              		.loc 2 962 3 view .LVU107
+ 463              		.syntax unified
+ 464              	@ 962 "Drivers/CMSIS/Include/cmsis_gcc.h" 1
+ 465 0000 72B6     		cpsid i
+ARM GAS  /tmp/ccBgdvey.s 			page 33
+
+
+ 466              	@ 0 "" 2
+ 467              		.thumb
+ 468              		.syntax unified
+ 469              	.L24:
+ 470              	.LBE11:
+ 471              	.LBE10:
+ 375:Core/Src/main.c ****   while (1)
+ 472              		.loc 1 375 3 discriminator 1 view .LVU108
+ 376:Core/Src/main.c ****   {
+ 377:Core/Src/main.c ****   }
+ 473              		.loc 1 377 3 discriminator 1 view .LVU109
+ 375:Core/Src/main.c ****   while (1)
+ 474              		.loc 1 375 9 discriminator 1 view .LVU110
+ 475 0002 FEE7     		b	.L24
+ 476              		.cfi_endproc
+ 477              	.LFE145:
+ 479              		.section	.text.MX_SPI1_Init,"ax",%progbits
+ 480              		.align	1
+ 481              		.syntax unified
+ 482              		.thumb
+ 483              		.thumb_func
+ 484              		.fpu fpv4-sp-d16
+ 486              	MX_SPI1_Init:
+ 487              	.LFB139:
+ 202:Core/Src/main.c **** 
+ 488              		.loc 1 202 1 view -0
+ 489              		.cfi_startproc
+ 490              		@ args = 0, pretend = 0, frame = 0
+ 491              		@ frame_needed = 0, uses_anonymous_args = 0
+ 492 0000 08B5     		push	{r3, lr}
+ 493              	.LCFI10:
+ 494              		.cfi_def_cfa_offset 8
+ 495              		.cfi_offset 3, -8
+ 496              		.cfi_offset 14, -4
+ 212:Core/Src/main.c ****   hspi1.Init.Mode = SPI_MODE_MASTER;
+ 497              		.loc 1 212 3 view .LVU112
+ 212:Core/Src/main.c ****   hspi1.Init.Mode = SPI_MODE_MASTER;
+ 498              		.loc 1 212 18 is_stmt 0 view .LVU113
+ 499 0002 0E48     		ldr	r0, .L29
+ 500 0004 0E4B     		ldr	r3, .L29+4
+ 501 0006 0360     		str	r3, [r0]
+ 213:Core/Src/main.c ****   hspi1.Init.Direction = SPI_DIRECTION_2LINES;
+ 502              		.loc 1 213 3 is_stmt 1 view .LVU114
+ 213:Core/Src/main.c ****   hspi1.Init.Direction = SPI_DIRECTION_2LINES;
+ 503              		.loc 1 213 19 is_stmt 0 view .LVU115
+ 504 0008 4FF48273 		mov	r3, #260
+ 505 000c 4360     		str	r3, [r0, #4]
+ 214:Core/Src/main.c ****   hspi1.Init.DataSize = SPI_DATASIZE_8BIT;
+ 506              		.loc 1 214 3 is_stmt 1 view .LVU116
+ 214:Core/Src/main.c ****   hspi1.Init.DataSize = SPI_DATASIZE_8BIT;
+ 507              		.loc 1 214 24 is_stmt 0 view .LVU117
+ 508 000e 0023     		movs	r3, #0
+ 509 0010 8360     		str	r3, [r0, #8]
+ 215:Core/Src/main.c ****   hspi1.Init.CLKPolarity = SPI_POLARITY_HIGH;
+ 510              		.loc 1 215 3 is_stmt 1 view .LVU118
+ 215:Core/Src/main.c ****   hspi1.Init.CLKPolarity = SPI_POLARITY_HIGH;
+ 511              		.loc 1 215 23 is_stmt 0 view .LVU119
+ARM GAS  /tmp/ccBgdvey.s 			page 34
+
+
+ 512 0012 C360     		str	r3, [r0, #12]
+ 216:Core/Src/main.c ****   hspi1.Init.CLKPhase = SPI_PHASE_2EDGE;
+ 513              		.loc 1 216 3 is_stmt 1 view .LVU120
+ 216:Core/Src/main.c ****   hspi1.Init.CLKPhase = SPI_PHASE_2EDGE;
+ 514              		.loc 1 216 26 is_stmt 0 view .LVU121
+ 515 0014 0222     		movs	r2, #2
+ 516 0016 0261     		str	r2, [r0, #16]
+ 217:Core/Src/main.c ****   hspi1.Init.NSS = SPI_NSS_SOFT;
+ 517              		.loc 1 217 3 is_stmt 1 view .LVU122
+ 217:Core/Src/main.c ****   hspi1.Init.NSS = SPI_NSS_SOFT;
+ 518              		.loc 1 217 23 is_stmt 0 view .LVU123
+ 519 0018 0122     		movs	r2, #1
+ 520 001a 4261     		str	r2, [r0, #20]
+ 218:Core/Src/main.c ****   hspi1.Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_4;
+ 521              		.loc 1 218 3 is_stmt 1 view .LVU124
+ 218:Core/Src/main.c ****   hspi1.Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_4;
+ 522              		.loc 1 218 18 is_stmt 0 view .LVU125
+ 523 001c 4FF40072 		mov	r2, #512
+ 524 0020 8261     		str	r2, [r0, #24]
+ 219:Core/Src/main.c ****   hspi1.Init.FirstBit = SPI_FIRSTBIT_MSB;
+ 525              		.loc 1 219 3 is_stmt 1 view .LVU126
+ 219:Core/Src/main.c ****   hspi1.Init.FirstBit = SPI_FIRSTBIT_MSB;
+ 526              		.loc 1 219 32 is_stmt 0 view .LVU127
+ 527 0022 0822     		movs	r2, #8
+ 528 0024 C261     		str	r2, [r0, #28]
+ 220:Core/Src/main.c ****   hspi1.Init.TIMode = SPI_TIMODE_DISABLE;
+ 529              		.loc 1 220 3 is_stmt 1 view .LVU128
+ 220:Core/Src/main.c ****   hspi1.Init.TIMode = SPI_TIMODE_DISABLE;
+ 530              		.loc 1 220 23 is_stmt 0 view .LVU129
+ 531 0026 0362     		str	r3, [r0, #32]
+ 221:Core/Src/main.c ****   hspi1.Init.CRCCalculation = SPI_CRCCALCULATION_DISABLE;
+ 532              		.loc 1 221 3 is_stmt 1 view .LVU130
+ 221:Core/Src/main.c ****   hspi1.Init.CRCCalculation = SPI_CRCCALCULATION_DISABLE;
+ 533              		.loc 1 221 21 is_stmt 0 view .LVU131
+ 534 0028 4362     		str	r3, [r0, #36]
+ 222:Core/Src/main.c ****   hspi1.Init.CRCPolynomial = 10;
+ 535              		.loc 1 222 3 is_stmt 1 view .LVU132
+ 222:Core/Src/main.c ****   hspi1.Init.CRCPolynomial = 10;
+ 536              		.loc 1 222 29 is_stmt 0 view .LVU133
+ 537 002a 8362     		str	r3, [r0, #40]
+ 223:Core/Src/main.c ****   if (HAL_SPI_Init(&hspi1) != HAL_OK)
+ 538              		.loc 1 223 3 is_stmt 1 view .LVU134
+ 223:Core/Src/main.c ****   if (HAL_SPI_Init(&hspi1) != HAL_OK)
+ 539              		.loc 1 223 28 is_stmt 0 view .LVU135
+ 540 002c 0A23     		movs	r3, #10
+ 541 002e C362     		str	r3, [r0, #44]
+ 224:Core/Src/main.c ****   {
+ 542              		.loc 1 224 3 is_stmt 1 view .LVU136
+ 224:Core/Src/main.c ****   {
+ 543              		.loc 1 224 7 is_stmt 0 view .LVU137
+ 544 0030 FFF7FEFF 		bl	HAL_SPI_Init
+ 545              	.LVL27:
+ 224:Core/Src/main.c ****   {
+ 546              		.loc 1 224 6 view .LVU138
+ 547 0034 00B9     		cbnz	r0, .L28
+ 232:Core/Src/main.c **** 
+ 548              		.loc 1 232 1 view .LVU139
+ARM GAS  /tmp/ccBgdvey.s 			page 35
+
+
+ 549 0036 08BD     		pop	{r3, pc}
+ 550              	.L28:
+ 226:Core/Src/main.c ****   }
+ 551              		.loc 1 226 5 is_stmt 1 view .LVU140
+ 552 0038 FFF7FEFF 		bl	Error_Handler
+ 553              	.LVL28:
+ 554              	.L30:
+ 555              		.align	2
+ 556              	.L29:
+ 557 003c 00000000 		.word	.LANCHOR1
+ 558 0040 00300140 		.word	1073819648
+ 559              		.cfi_endproc
+ 560              	.LFE139:
+ 562              		.section	.text.Demo_USART2_Init,"ax",%progbits
+ 563              		.align	1
+ 564              		.syntax unified
+ 565              		.thumb
+ 566              		.thumb_func
+ 567              		.fpu fpv4-sp-d16
+ 569              	Demo_USART2_Init:
+ 570              	.LFB141:
+ 283:Core/Src/main.c ****   GPIO_InitTypeDef GPIO_InitStruct = {0};
+ 571              		.loc 1 283 1 view -0
+ 572              		.cfi_startproc
+ 573              		@ args = 0, pretend = 0, frame = 32
+ 574              		@ frame_needed = 0, uses_anonymous_args = 0
+ 575 0000 30B5     		push	{r4, r5, lr}
+ 576              	.LCFI11:
+ 577              		.cfi_def_cfa_offset 12
+ 578              		.cfi_offset 4, -12
+ 579              		.cfi_offset 5, -8
+ 580              		.cfi_offset 14, -4
+ 581 0002 89B0     		sub	sp, sp, #36
+ 582              	.LCFI12:
+ 583              		.cfi_def_cfa_offset 48
+ 284:Core/Src/main.c **** 
+ 584              		.loc 1 284 3 view .LVU142
+ 284:Core/Src/main.c **** 
+ 585              		.loc 1 284 20 is_stmt 0 view .LVU143
+ 586 0004 0024     		movs	r4, #0
+ 587 0006 0394     		str	r4, [sp, #12]
+ 588 0008 0494     		str	r4, [sp, #16]
+ 589 000a 0594     		str	r4, [sp, #20]
+ 590 000c 0694     		str	r4, [sp, #24]
+ 591 000e 0794     		str	r4, [sp, #28]
+ 286:Core/Src/main.c ****   __HAL_RCC_GPIOA_CLK_ENABLE();
+ 592              		.loc 1 286 3 is_stmt 1 view .LVU144
+ 593              	.LBB12:
+ 286:Core/Src/main.c ****   __HAL_RCC_GPIOA_CLK_ENABLE();
+ 594              		.loc 1 286 3 view .LVU145
+ 595 0010 0194     		str	r4, [sp, #4]
+ 286:Core/Src/main.c ****   __HAL_RCC_GPIOA_CLK_ENABLE();
+ 596              		.loc 1 286 3 view .LVU146
+ 597 0012 1A4B     		ldr	r3, .L35
+ 598 0014 1A6C     		ldr	r2, [r3, #64]
+ 599 0016 42F40032 		orr	r2, r2, #131072
+ 600 001a 1A64     		str	r2, [r3, #64]
+ARM GAS  /tmp/ccBgdvey.s 			page 36
+
+
+ 286:Core/Src/main.c ****   __HAL_RCC_GPIOA_CLK_ENABLE();
+ 601              		.loc 1 286 3 view .LVU147
+ 602 001c 1A6C     		ldr	r2, [r3, #64]
+ 603 001e 02F40032 		and	r2, r2, #131072
+ 604 0022 0192     		str	r2, [sp, #4]
+ 286:Core/Src/main.c ****   __HAL_RCC_GPIOA_CLK_ENABLE();
+ 605              		.loc 1 286 3 view .LVU148
+ 606 0024 019A     		ldr	r2, [sp, #4]
+ 607              	.LBE12:
+ 286:Core/Src/main.c ****   __HAL_RCC_GPIOA_CLK_ENABLE();
+ 608              		.loc 1 286 3 view .LVU149
+ 287:Core/Src/main.c **** 
+ 609              		.loc 1 287 3 view .LVU150
+ 610              	.LBB13:
+ 287:Core/Src/main.c **** 
+ 611              		.loc 1 287 3 view .LVU151
+ 612 0026 0294     		str	r4, [sp, #8]
+ 287:Core/Src/main.c **** 
+ 613              		.loc 1 287 3 view .LVU152
+ 614 0028 1A6B     		ldr	r2, [r3, #48]
+ 615 002a 42F00102 		orr	r2, r2, #1
+ 616 002e 1A63     		str	r2, [r3, #48]
+ 287:Core/Src/main.c **** 
+ 617              		.loc 1 287 3 view .LVU153
+ 618 0030 1B6B     		ldr	r3, [r3, #48]
+ 619 0032 03F00103 		and	r3, r3, #1
+ 620 0036 0293     		str	r3, [sp, #8]
+ 287:Core/Src/main.c **** 
+ 621              		.loc 1 287 3 view .LVU154
+ 622 0038 029B     		ldr	r3, [sp, #8]
+ 623              	.LBE13:
+ 287:Core/Src/main.c **** 
+ 624              		.loc 1 287 3 view .LVU155
+ 289:Core/Src/main.c ****   GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
+ 625              		.loc 1 289 3 view .LVU156
+ 289:Core/Src/main.c ****   GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
+ 626              		.loc 1 289 23 is_stmt 0 view .LVU157
+ 627 003a 0C25     		movs	r5, #12
+ 628 003c 0395     		str	r5, [sp, #12]
+ 290:Core/Src/main.c ****   GPIO_InitStruct.Pull = GPIO_NOPULL;
+ 629              		.loc 1 290 3 is_stmt 1 view .LVU158
+ 290:Core/Src/main.c ****   GPIO_InitStruct.Pull = GPIO_NOPULL;
+ 630              		.loc 1 290 24 is_stmt 0 view .LVU159
+ 631 003e 0223     		movs	r3, #2
+ 632 0040 0493     		str	r3, [sp, #16]
+ 291:Core/Src/main.c ****   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_VERY_HIGH;
+ 633              		.loc 1 291 3 is_stmt 1 view .LVU160
+ 292:Core/Src/main.c ****   GPIO_InitStruct.Alternate = GPIO_AF7_USART2;
+ 634              		.loc 1 292 3 view .LVU161
+ 292:Core/Src/main.c ****   GPIO_InitStruct.Alternate = GPIO_AF7_USART2;
+ 635              		.loc 1 292 25 is_stmt 0 view .LVU162
+ 636 0042 0323     		movs	r3, #3
+ 637 0044 0693     		str	r3, [sp, #24]
+ 293:Core/Src/main.c ****   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+ 638              		.loc 1 293 3 is_stmt 1 view .LVU163
+ 293:Core/Src/main.c ****   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+ 639              		.loc 1 293 29 is_stmt 0 view .LVU164
+ARM GAS  /tmp/ccBgdvey.s 			page 37
+
+
+ 640 0046 0723     		movs	r3, #7
+ 641 0048 0793     		str	r3, [sp, #28]
+ 294:Core/Src/main.c **** 
+ 642              		.loc 1 294 3 is_stmt 1 view .LVU165
+ 643 004a 0DEB0501 		add	r1, sp, r5
+ 644 004e 0C48     		ldr	r0, .L35+4
+ 645 0050 FFF7FEFF 		bl	HAL_GPIO_Init
+ 646              	.LVL29:
+ 296:Core/Src/main.c ****   huart2.Init.BaudRate = 115200;
+ 647              		.loc 1 296 3 view .LVU166
+ 296:Core/Src/main.c ****   huart2.Init.BaudRate = 115200;
+ 648              		.loc 1 296 19 is_stmt 0 view .LVU167
+ 649 0054 0B48     		ldr	r0, .L35+8
+ 650 0056 0C4B     		ldr	r3, .L35+12
+ 651 0058 0360     		str	r3, [r0]
+ 297:Core/Src/main.c ****   huart2.Init.WordLength = UART_WORDLENGTH_8B;
+ 652              		.loc 1 297 3 is_stmt 1 view .LVU168
+ 297:Core/Src/main.c ****   huart2.Init.WordLength = UART_WORDLENGTH_8B;
+ 653              		.loc 1 297 24 is_stmt 0 view .LVU169
+ 654 005a 4FF4E133 		mov	r3, #115200
+ 655 005e 4360     		str	r3, [r0, #4]
+ 298:Core/Src/main.c ****   huart2.Init.StopBits = UART_STOPBITS_1;
+ 656              		.loc 1 298 3 is_stmt 1 view .LVU170
+ 298:Core/Src/main.c ****   huart2.Init.StopBits = UART_STOPBITS_1;
+ 657              		.loc 1 298 26 is_stmt 0 view .LVU171
+ 658 0060 8460     		str	r4, [r0, #8]
+ 299:Core/Src/main.c ****   huart2.Init.Parity = UART_PARITY_NONE;
+ 659              		.loc 1 299 3 is_stmt 1 view .LVU172
+ 299:Core/Src/main.c ****   huart2.Init.Parity = UART_PARITY_NONE;
+ 660              		.loc 1 299 24 is_stmt 0 view .LVU173
+ 661 0062 C460     		str	r4, [r0, #12]
+ 300:Core/Src/main.c ****   huart2.Init.Mode = UART_MODE_TX_RX;
+ 662              		.loc 1 300 3 is_stmt 1 view .LVU174
+ 300:Core/Src/main.c ****   huart2.Init.Mode = UART_MODE_TX_RX;
+ 663              		.loc 1 300 22 is_stmt 0 view .LVU175
+ 664 0064 0461     		str	r4, [r0, #16]
+ 301:Core/Src/main.c ****   huart2.Init.HwFlowCtl = UART_HWCONTROL_NONE;
+ 665              		.loc 1 301 3 is_stmt 1 view .LVU176
+ 301:Core/Src/main.c ****   huart2.Init.HwFlowCtl = UART_HWCONTROL_NONE;
+ 666              		.loc 1 301 20 is_stmt 0 view .LVU177
+ 667 0066 4561     		str	r5, [r0, #20]
+ 302:Core/Src/main.c ****   huart2.Init.OverSampling = UART_OVERSAMPLING_16;
+ 668              		.loc 1 302 3 is_stmt 1 view .LVU178
+ 302:Core/Src/main.c ****   huart2.Init.OverSampling = UART_OVERSAMPLING_16;
+ 669              		.loc 1 302 25 is_stmt 0 view .LVU179
+ 670 0068 8461     		str	r4, [r0, #24]
+ 303:Core/Src/main.c ****   if (HAL_UART_Init(&huart2) != HAL_OK)
+ 671              		.loc 1 303 3 is_stmt 1 view .LVU180
+ 303:Core/Src/main.c ****   if (HAL_UART_Init(&huart2) != HAL_OK)
+ 672              		.loc 1 303 28 is_stmt 0 view .LVU181
+ 673 006a C461     		str	r4, [r0, #28]
+ 304:Core/Src/main.c ****   {
+ 674              		.loc 1 304 3 is_stmt 1 view .LVU182
+ 304:Core/Src/main.c ****   {
+ 675              		.loc 1 304 7 is_stmt 0 view .LVU183
+ 676 006c FFF7FEFF 		bl	HAL_UART_Init
+ 677              	.LVL30:
+ARM GAS  /tmp/ccBgdvey.s 			page 38
+
+
+ 304:Core/Src/main.c ****   {
+ 678              		.loc 1 304 6 view .LVU184
+ 679 0070 08B9     		cbnz	r0, .L34
+ 308:Core/Src/main.c **** 
+ 680              		.loc 1 308 1 view .LVU185
+ 681 0072 09B0     		add	sp, sp, #36
+ 682              	.LCFI13:
+ 683              		.cfi_remember_state
+ 684              		.cfi_def_cfa_offset 12
+ 685              		@ sp needed
+ 686 0074 30BD     		pop	{r4, r5, pc}
+ 687              	.L34:
+ 688              	.LCFI14:
+ 689              		.cfi_restore_state
+ 306:Core/Src/main.c ****   }
+ 690              		.loc 1 306 5 is_stmt 1 view .LVU186
+ 691 0076 FFF7FEFF 		bl	Error_Handler
+ 692              	.LVL31:
+ 693              	.L36:
+ 694 007a 00BF     		.align	2
+ 695              	.L35:
+ 696 007c 00380240 		.word	1073887232
+ 697 0080 00000240 		.word	1073872896
+ 698 0084 00000000 		.word	.LANCHOR0
+ 699 0088 00440040 		.word	1073759232
+ 700              		.cfi_endproc
+ 701              	.LFE141:
+ 703              		.section	.text.SystemClock_Config,"ax",%progbits
+ 704              		.align	1
+ 705              		.global	SystemClock_Config
+ 706              		.syntax unified
+ 707              		.thumb
+ 708              		.thumb_func
+ 709              		.fpu fpv4-sp-d16
+ 711              	SystemClock_Config:
+ 712              	.LFB138:
+ 160:Core/Src/main.c ****   RCC_OscInitTypeDef RCC_OscInitStruct = {0};
+ 713              		.loc 1 160 1 view -0
+ 714              		.cfi_startproc
+ 715              		@ args = 0, pretend = 0, frame = 80
+ 716              		@ frame_needed = 0, uses_anonymous_args = 0
+ 717 0000 00B5     		push	{lr}
+ 718              	.LCFI15:
+ 719              		.cfi_def_cfa_offset 4
+ 720              		.cfi_offset 14, -4
+ 721 0002 95B0     		sub	sp, sp, #84
+ 722              	.LCFI16:
+ 723              		.cfi_def_cfa_offset 88
+ 161:Core/Src/main.c ****   RCC_ClkInitTypeDef RCC_ClkInitStruct = {0};
+ 724              		.loc 1 161 3 view .LVU188
+ 161:Core/Src/main.c ****   RCC_ClkInitTypeDef RCC_ClkInitStruct = {0};
+ 725              		.loc 1 161 22 is_stmt 0 view .LVU189
+ 726 0004 3422     		movs	r2, #52
+ 727 0006 0021     		movs	r1, #0
+ 728 0008 07A8     		add	r0, sp, #28
+ 729 000a FFF7FEFF 		bl	memset
+ 730              	.LVL32:
+ARM GAS  /tmp/ccBgdvey.s 			page 39
+
+
+ 162:Core/Src/main.c **** 
+ 731              		.loc 1 162 3 is_stmt 1 view .LVU190
+ 162:Core/Src/main.c **** 
+ 732              		.loc 1 162 22 is_stmt 0 view .LVU191
+ 733 000e 0023     		movs	r3, #0
+ 734 0010 0293     		str	r3, [sp, #8]
+ 735 0012 0393     		str	r3, [sp, #12]
+ 736 0014 0493     		str	r3, [sp, #16]
+ 737 0016 0593     		str	r3, [sp, #20]
+ 738 0018 0693     		str	r3, [sp, #24]
+ 166:Core/Src/main.c ****   __HAL_PWR_VOLTAGESCALING_CONFIG(PWR_REGULATOR_VOLTAGE_SCALE3);
+ 739              		.loc 1 166 3 is_stmt 1 view .LVU192
+ 740              	.LBB14:
+ 166:Core/Src/main.c ****   __HAL_PWR_VOLTAGESCALING_CONFIG(PWR_REGULATOR_VOLTAGE_SCALE3);
+ 741              		.loc 1 166 3 view .LVU193
+ 742 001a 0093     		str	r3, [sp]
+ 166:Core/Src/main.c ****   __HAL_PWR_VOLTAGESCALING_CONFIG(PWR_REGULATOR_VOLTAGE_SCALE3);
+ 743              		.loc 1 166 3 view .LVU194
+ 744 001c 194A     		ldr	r2, .L43
+ 745 001e 116C     		ldr	r1, [r2, #64]
+ 746 0020 41F08051 		orr	r1, r1, #268435456
+ 747 0024 1164     		str	r1, [r2, #64]
+ 166:Core/Src/main.c ****   __HAL_PWR_VOLTAGESCALING_CONFIG(PWR_REGULATOR_VOLTAGE_SCALE3);
+ 748              		.loc 1 166 3 view .LVU195
+ 749 0026 126C     		ldr	r2, [r2, #64]
+ 750 0028 02F08052 		and	r2, r2, #268435456
+ 751 002c 0092     		str	r2, [sp]
+ 166:Core/Src/main.c ****   __HAL_PWR_VOLTAGESCALING_CONFIG(PWR_REGULATOR_VOLTAGE_SCALE3);
+ 752              		.loc 1 166 3 view .LVU196
+ 753 002e 009A     		ldr	r2, [sp]
+ 754              	.LBE14:
+ 166:Core/Src/main.c ****   __HAL_PWR_VOLTAGESCALING_CONFIG(PWR_REGULATOR_VOLTAGE_SCALE3);
+ 755              		.loc 1 166 3 view .LVU197
+ 167:Core/Src/main.c **** 
+ 756              		.loc 1 167 3 view .LVU198
+ 757              	.LBB15:
+ 167:Core/Src/main.c **** 
+ 758              		.loc 1 167 3 view .LVU199
+ 759 0030 0193     		str	r3, [sp, #4]
+ 167:Core/Src/main.c **** 
+ 760              		.loc 1 167 3 view .LVU200
+ 761 0032 1549     		ldr	r1, .L43+4
+ 762 0034 0A68     		ldr	r2, [r1]
+ 763 0036 22F44042 		bic	r2, r2, #49152
+ 764 003a 42F48042 		orr	r2, r2, #16384
+ 765 003e 0A60     		str	r2, [r1]
+ 167:Core/Src/main.c **** 
+ 766              		.loc 1 167 3 view .LVU201
+ 767 0040 0A68     		ldr	r2, [r1]
+ 768 0042 02F44042 		and	r2, r2, #49152
+ 769 0046 0192     		str	r2, [sp, #4]
+ 167:Core/Src/main.c **** 
+ 770              		.loc 1 167 3 view .LVU202
+ 771 0048 019A     		ldr	r2, [sp, #4]
+ 772              	.LBE15:
+ 167:Core/Src/main.c **** 
+ 773              		.loc 1 167 3 view .LVU203
+ARM GAS  /tmp/ccBgdvey.s 			page 40
+
+
+ 172:Core/Src/main.c ****   RCC_OscInitStruct.HSIState = RCC_HSI_ON;
+ 774              		.loc 1 172 3 view .LVU204
+ 172:Core/Src/main.c ****   RCC_OscInitStruct.HSIState = RCC_HSI_ON;
+ 775              		.loc 1 172 36 is_stmt 0 view .LVU205
+ 776 004a 0222     		movs	r2, #2
+ 777 004c 0792     		str	r2, [sp, #28]
+ 173:Core/Src/main.c ****   RCC_OscInitStruct.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;
+ 778              		.loc 1 173 3 is_stmt 1 view .LVU206
+ 173:Core/Src/main.c ****   RCC_OscInitStruct.HSICalibrationValue = RCC_HSICALIBRATION_DEFAULT;
+ 779              		.loc 1 173 30 is_stmt 0 view .LVU207
+ 780 004e 0122     		movs	r2, #1
+ 781 0050 0A92     		str	r2, [sp, #40]
+ 174:Core/Src/main.c ****   RCC_OscInitStruct.PLL.PLLState = RCC_PLL_NONE;
+ 782              		.loc 1 174 3 is_stmt 1 view .LVU208
+ 174:Core/Src/main.c ****   RCC_OscInitStruct.PLL.PLLState = RCC_PLL_NONE;
+ 783              		.loc 1 174 41 is_stmt 0 view .LVU209
+ 784 0052 1022     		movs	r2, #16
+ 785 0054 0B92     		str	r2, [sp, #44]
+ 175:Core/Src/main.c ****   if (HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK)
+ 786              		.loc 1 175 3 is_stmt 1 view .LVU210
+ 175:Core/Src/main.c ****   if (HAL_RCC_OscConfig(&RCC_OscInitStruct) != HAL_OK)
+ 787              		.loc 1 175 34 is_stmt 0 view .LVU211
+ 788 0056 0D93     		str	r3, [sp, #52]
+ 176:Core/Src/main.c ****   {
+ 789              		.loc 1 176 3 is_stmt 1 view .LVU212
+ 176:Core/Src/main.c ****   {
+ 790              		.loc 1 176 7 is_stmt 0 view .LVU213
+ 791 0058 07A8     		add	r0, sp, #28
+ 792 005a FFF7FEFF 		bl	HAL_RCC_OscConfig
+ 793              	.LVL33:
+ 176:Core/Src/main.c ****   {
+ 794              		.loc 1 176 6 view .LVU214
+ 795 005e 68B9     		cbnz	r0, .L41
+ 183:Core/Src/main.c ****                               |RCC_CLOCKTYPE_PCLK1|RCC_CLOCKTYPE_PCLK2;
+ 796              		.loc 1 183 3 is_stmt 1 view .LVU215
+ 183:Core/Src/main.c ****                               |RCC_CLOCKTYPE_PCLK1|RCC_CLOCKTYPE_PCLK2;
+ 797              		.loc 1 183 31 is_stmt 0 view .LVU216
+ 798 0060 0F23     		movs	r3, #15
+ 799 0062 0293     		str	r3, [sp, #8]
+ 185:Core/Src/main.c ****   RCC_ClkInitStruct.AHBCLKDivider = RCC_SYSCLK_DIV1;
+ 800              		.loc 1 185 3 is_stmt 1 view .LVU217
+ 185:Core/Src/main.c ****   RCC_ClkInitStruct.AHBCLKDivider = RCC_SYSCLK_DIV1;
+ 801              		.loc 1 185 34 is_stmt 0 view .LVU218
+ 802 0064 0021     		movs	r1, #0
+ 803 0066 0391     		str	r1, [sp, #12]
+ 186:Core/Src/main.c ****   RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV1;
+ 804              		.loc 1 186 3 is_stmt 1 view .LVU219
+ 186:Core/Src/main.c ****   RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV1;
+ 805              		.loc 1 186 35 is_stmt 0 view .LVU220
+ 806 0068 0491     		str	r1, [sp, #16]
+ 187:Core/Src/main.c ****   RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV1;
+ 807              		.loc 1 187 3 is_stmt 1 view .LVU221
+ 187:Core/Src/main.c ****   RCC_ClkInitStruct.APB2CLKDivider = RCC_HCLK_DIV1;
+ 808              		.loc 1 187 36 is_stmt 0 view .LVU222
+ 809 006a 0591     		str	r1, [sp, #20]
+ 188:Core/Src/main.c **** 
+ 810              		.loc 1 188 3 is_stmt 1 view .LVU223
+ARM GAS  /tmp/ccBgdvey.s 			page 41
+
+
+ 188:Core/Src/main.c **** 
+ 811              		.loc 1 188 36 is_stmt 0 view .LVU224
+ 812 006c 0691     		str	r1, [sp, #24]
+ 190:Core/Src/main.c ****   {
+ 813              		.loc 1 190 3 is_stmt 1 view .LVU225
+ 190:Core/Src/main.c ****   {
+ 814              		.loc 1 190 7 is_stmt 0 view .LVU226
+ 815 006e 02A8     		add	r0, sp, #8
+ 816 0070 FFF7FEFF 		bl	HAL_RCC_ClockConfig
+ 817              	.LVL34:
+ 190:Core/Src/main.c ****   {
+ 818              		.loc 1 190 6 view .LVU227
+ 819 0074 20B9     		cbnz	r0, .L42
+ 194:Core/Src/main.c **** 
+ 820              		.loc 1 194 1 view .LVU228
+ 821 0076 15B0     		add	sp, sp, #84
+ 822              	.LCFI17:
+ 823              		.cfi_remember_state
+ 824              		.cfi_def_cfa_offset 4
+ 825              		@ sp needed
+ 826 0078 5DF804FB 		ldr	pc, [sp], #4
+ 827              	.L41:
+ 828              	.LCFI18:
+ 829              		.cfi_restore_state
+ 178:Core/Src/main.c ****   }
+ 830              		.loc 1 178 5 is_stmt 1 view .LVU229
+ 831 007c FFF7FEFF 		bl	Error_Handler
+ 832              	.LVL35:
+ 833              	.L42:
+ 192:Core/Src/main.c ****   }
+ 834              		.loc 1 192 5 view .LVU230
+ 835 0080 FFF7FEFF 		bl	Error_Handler
+ 836              	.LVL36:
+ 837              	.L44:
+ 838              		.align	2
+ 839              	.L43:
+ 840 0084 00380240 		.word	1073887232
+ 841 0088 00700040 		.word	1073770496
+ 842              		.cfi_endproc
+ 843              	.LFE138:
+ 845              		.section	.rodata.main.str1.4,"aMS",%progbits,1
+ 846              		.align	2
+ 847              	.LC3:
+ 848 0000 00       		.ascii	"\000"
+ 849 0001 000000   		.align	2
+ 850              	.LC4:
+ 851 0004 205B4F56 		.ascii	" [OVERTEMP-WARN]\000"
+ 851      45525445 
+ 851      4D502D57 
+ 851      41524E5D 
+ 851      00
+ 852 0015 000000   		.align	2
+ 853              	.LC5:
+ 854 0018 205B4F56 		.ascii	" [OVERTEMP]\000"
+ 854      45525445 
+ 854      4D505D00 
+ 855              		.align	2
+ARM GAS  /tmp/ccBgdvey.s 			page 42
+
+
+ 856              	.LC6:
+ 857 0024 205B5348 		.ascii	" [SHORT-TO-GND]\000"
+ 857      4F52542D 
+ 857      544F2D47 
+ 857      4E445D00 
+ 858              		.align	2
+ 859              	.LC7:
+ 860 0034 0D0A3D3D 		.ascii	"\015\012=== TMC5160 stepper demo ===\015\000"
+ 860      3D20544D 
+ 860      43353136 
+ 860      30207374 
+ 860      65707065 
+ 861              		.align	2
+ 862              	.LC8:
+ 863 0054 494F494E 		.ascii	"IOIN = 0x%08lX (version 0x%02lX, expect 0x30)\015\012"
+ 863      203D2030 
+ 863      78253038 
+ 863      6C582028 
+ 863      76657273 
+ 864 0083 00       		.ascii	"\000"
+ 865              		.align	2
+ 866              	.LC9:
+ 867 0084 4552524F 		.ascii	"ERROR: TMC5160 not responding - check wiring & moto"
+ 867      523A2054 
+ 867      4D433531 
+ 867      3630206E 
+ 867      6F742072 
+ 868 00b7 72207375 		.ascii	"r supply!\015\000"
+ 868      70706C79 
+ 868      210D00
+ 869 00c2 0000     		.align	2
+ 870              	.LC10:
+ 871 00c4 544D4335 		.ascii	"TMC5160 initialised, driver enabled.\015\000"
+ 871      31363020 
+ 871      696E6974 
+ 871      69616C69 
+ 871      7365642C 
+ 872 00ea 0000     		.align	2
+ 873              	.LC11:
+ 874 00ec 4D6F7669 		.ascii	"Moving forward %d revs (target %ld)...\015\012\000"
+ 874      6E672066 
+ 874      6F727761 
+ 874      72642025 
+ 874      64207265 
+ 875 0115 000000   		.align	2
+ 876              	.LC12:
+ 877 0118 4D6F7669 		.ascii	"Moving back to 0...\015\000"
+ 877      6E672062 
+ 877      61636B20 
+ 877      746F2030 
+ 877      2E2E2E0D 
+ 878 012d 000000   		.align	2
+ 879              	.LC13:
+ 880 0130 4452565F 		.ascii	"DRV_STATUS = 0x%08lX%s%s%s\015\012\000"
+ 880      53544154 
+ 880      5553203D 
+ 880      20307825 
+ARM GAS  /tmp/ccBgdvey.s 			page 43
+
+
+ 880      30386C58 
+ 881              		.section	.text.main,"ax",%progbits
+ 882              		.align	1
+ 883              		.global	main
+ 884              		.syntax unified
+ 885              		.thumb
+ 886              		.thumb_func
+ 887              		.fpu fpv4-sp-d16
+ 889              	main:
+ 890              	.LFB137:
+  78:Core/Src/main.c **** 
+ 891              		.loc 1 78 1 view -0
+ 892              		.cfi_startproc
+ 893              		@ args = 0, pretend = 0, frame = 0
+ 894              		@ frame_needed = 0, uses_anonymous_args = 0
+ 895 0000 00B5     		push	{lr}
+ 896              	.LCFI19:
+ 897              		.cfi_def_cfa_offset 4
+ 898              		.cfi_offset 14, -4
+ 899 0002 83B0     		sub	sp, sp, #12
+ 900              	.LCFI20:
+ 901              		.cfi_def_cfa_offset 16
+  87:Core/Src/main.c **** 
+ 902              		.loc 1 87 3 view .LVU232
+ 903 0004 FFF7FEFF 		bl	HAL_Init
+ 904              	.LVL37:
+  94:Core/Src/main.c **** 
+ 905              		.loc 1 94 3 view .LVU233
+ 906 0008 FFF7FEFF 		bl	SystemClock_Config
+ 907              	.LVL38:
+ 101:Core/Src/main.c ****   MX_SPI1_Init();
+ 908              		.loc 1 101 3 view .LVU234
+ 909 000c FFF7FEFF 		bl	MX_GPIO_Init
+ 910              	.LVL39:
+ 102:Core/Src/main.c ****   /* USER CODE BEGIN 2 */
+ 911              		.loc 1 102 3 view .LVU235
+ 912 0010 FFF7FEFF 		bl	MX_SPI1_Init
+ 913              	.LVL40:
+ 104:Core/Src/main.c ****   Demo_LED_Init();
+ 914              		.loc 1 104 3 view .LVU236
+ 915 0014 FFF7FEFF 		bl	Demo_USART2_Init
+ 916              	.LVL41:
+ 105:Core/Src/main.c **** 
+ 917              		.loc 1 105 3 view .LVU237
+ 918 0018 FFF7FEFF 		bl	Demo_LED_Init
+ 919              	.LVL42:
+ 107:Core/Src/main.c **** 
+ 920              		.loc 1 107 3 view .LVU238
+ 921 001c 2A48     		ldr	r0, .L57
+ 922 001e FFF7FEFF 		bl	puts
+ 923              	.LVL43:
+ 109:Core/Src/main.c ****   printf("IOIN = 0x%08lX (version 0x%02lX, expect 0x30)\r\n",
+ 924              		.loc 1 109 3 view .LVU239
+ 109:Core/Src/main.c ****   printf("IOIN = 0x%08lX (version 0x%02lX, expect 0x30)\r\n",
+ 925              		.loc 1 109 19 is_stmt 0 view .LVU240
+ 926 0022 0021     		movs	r1, #0
+ 927 0024 0420     		movs	r0, #4
+ARM GAS  /tmp/ccBgdvey.s 			page 44
+
+
+ 928 0026 FFF7FEFF 		bl	tmc5160_read
+ 929              	.LVL44:
+ 930 002a 0146     		mov	r1, r0
+ 931              	.LVL45:
+ 110:Core/Src/main.c ****          ioin, ioin >> 24);
+ 932              		.loc 1 110 3 is_stmt 1 view .LVU241
+ 933 002c 020E     		lsrs	r2, r0, #24
+ 934 002e 2748     		ldr	r0, .L57+4
+ 935              	.LVL46:
+ 110:Core/Src/main.c ****          ioin, ioin >> 24);
+ 936              		.loc 1 110 3 is_stmt 0 view .LVU242
+ 937 0030 FFF7FEFF 		bl	printf
+ 938              	.LVL47:
+ 113:Core/Src/main.c ****   {
+ 939              		.loc 1 113 3 is_stmt 1 view .LVU243
+ 113:Core/Src/main.c ****   {
+ 940              		.loc 1 113 7 is_stmt 0 view .LVU244
+ 941 0034 FFF7FEFF 		bl	tmc5160_init
+ 942              	.LVL48:
+ 113:Core/Src/main.c ****   {
+ 943              		.loc 1 113 6 view .LVU245
+ 944 0038 58B1     		cbz	r0, .L46
+ 115:Core/Src/main.c ****     /* Fast blink forever to signal the fault */
+ 945              		.loc 1 115 5 is_stmt 1 view .LVU246
+ 946 003a 2548     		ldr	r0, .L57+8
+ 947 003c FFF7FEFF 		bl	puts
+ 948              	.LVL49:
+ 949              	.L47:
+ 117:Core/Src/main.c ****     {
+ 950              		.loc 1 117 5 discriminator 1 view .LVU247
+ 119:Core/Src/main.c ****       HAL_Delay(100);
+ 951              		.loc 1 119 7 discriminator 1 view .LVU248
+ 952 0040 4FF48071 		mov	r1, #256
+ 953 0044 2348     		ldr	r0, .L57+12
+ 954 0046 FFF7FEFF 		bl	HAL_GPIO_TogglePin
+ 955              	.LVL50:
+ 120:Core/Src/main.c ****     }
+ 956              		.loc 1 120 7 discriminator 1 view .LVU249
+ 957 004a 6420     		movs	r0, #100
+ 958 004c FFF7FEFF 		bl	HAL_Delay
+ 959              	.LVL51:
+ 117:Core/Src/main.c ****     {
+ 960              		.loc 1 117 11 discriminator 1 view .LVU250
+ 961 0050 F6E7     		b	.L47
+ 962              	.L46:
+ 123:Core/Src/main.c ****   /* USER CODE END 2 */
+ 963              		.loc 1 123 3 view .LVU251
+ 964 0052 2148     		ldr	r0, .L57+16
+ 965 0054 FFF7FEFF 		bl	puts
+ 966              	.LVL52:
+ 967 0058 0EE0     		b	.L51
+ 968              	.LVL53:
+ 969              	.L52:
+ 970              	.LBB16:
+ 145:Core/Src/main.c ****            (drv_status & (1u << 26)) ? " [OVERTEMP-WARN]" : "",
+ 971              		.loc 1 145 5 is_stmt 0 view .LVU252
+ 972 005a 204A     		ldr	r2, .L57+20
+ARM GAS  /tmp/ccBgdvey.s 			page 45
+
+
+ 973 005c 2DE0     		b	.L48
+ 974              	.L53:
+ 145:Core/Src/main.c ****            (drv_status & (1u << 26)) ? " [OVERTEMP-WARN]" : "",
+ 975              		.loc 1 145 5 view .LVU253
+ 976 005e 1F4B     		ldr	r3, .L57+20
+ 977              	.L49:
+ 145:Core/Src/main.c ****            (drv_status & (1u << 26)) ? " [OVERTEMP-WARN]" : "",
+ 978              		.loc 1 145 5 discriminator 8 view .LVU254
+ 979 0060 11F0C05F 		tst	r1, #402653184
+ 980 0064 2ED1     		bne	.L56
+ 145:Core/Src/main.c ****            (drv_status & (1u << 26)) ? " [OVERTEMP-WARN]" : "",
+ 981              		.loc 1 145 5 view .LVU255
+ 982 0066 1D48     		ldr	r0, .L57+20
+ 983              	.LVL54:
+ 984              	.L50:
+ 145:Core/Src/main.c ****            (drv_status & (1u << 26)) ? " [OVERTEMP-WARN]" : "",
+ 985              		.loc 1 145 5 discriminator 12 view .LVU256
+ 986 0068 0090     		str	r0, [sp]
+ 987 006a 1D48     		ldr	r0, .L57+24
+ 988 006c FFF7FEFF 		bl	printf
+ 989              	.LVL55:
+ 150:Core/Src/main.c ****   }
+ 990              		.loc 1 150 5 is_stmt 1 discriminator 12 view .LVU257
+ 991 0070 4FF4FA70 		mov	r0, #500
+ 992 0074 FFF7FEFF 		bl	HAL_Delay
+ 993              	.LVL56:
+ 994              	.LBE16:
+ 128:Core/Src/main.c ****   {
+ 995              		.loc 1 128 9 discriminator 12 view .LVU258
+ 996              	.L51:
+ 128:Core/Src/main.c ****   {
+ 997              		.loc 1 128 3 view .LVU259
+ 998              	.LBB17:
+ 133:Core/Src/main.c ****            DEMO_REVS_PER_MOVE, (long)DEMO_MOVE_USTEPS);
+ 999              		.loc 1 133 5 view .LVU260
+ 1000 0078 4FF4C832 		mov	r2, #102400
+ 1001 007c 0221     		movs	r1, #2
+ 1002 007e 1948     		ldr	r0, .L57+28
+ 1003 0080 FFF7FEFF 		bl	printf
+ 1004              	.LVL57:
+ 135:Core/Src/main.c ****     Demo_WaitMoveDone();
+ 1005              		.loc 1 135 5 view .LVU261
+ 1006 0084 4FF4C830 		mov	r0, #102400
+ 1007 0088 FFF7FEFF 		bl	tmc5160_move_to
+ 1008              	.LVL58:
+ 136:Core/Src/main.c **** 
+ 1009              		.loc 1 136 5 view .LVU262
+ 1010 008c FFF7FEFF 		bl	Demo_WaitMoveDone
+ 1011              	.LVL59:
+ 138:Core/Src/main.c **** 
+ 1012              		.loc 1 138 5 view .LVU263
+ 1013 0090 4FF4FA70 		mov	r0, #500
+ 1014 0094 FFF7FEFF 		bl	HAL_Delay
+ 1015              	.LVL60:
+ 140:Core/Src/main.c ****     tmc5160_move_to(0);
+ 1016              		.loc 1 140 5 view .LVU264
+ 1017 0098 1348     		ldr	r0, .L57+32
+ARM GAS  /tmp/ccBgdvey.s 			page 46
+
+
+ 1018 009a FFF7FEFF 		bl	puts
+ 1019              	.LVL61:
+ 141:Core/Src/main.c ****     Demo_WaitMoveDone();
+ 1020              		.loc 1 141 5 view .LVU265
+ 1021 009e 0020     		movs	r0, #0
+ 1022 00a0 FFF7FEFF 		bl	tmc5160_move_to
+ 1023              	.LVL62:
+ 142:Core/Src/main.c **** 
+ 1024              		.loc 1 142 5 view .LVU266
+ 1025 00a4 FFF7FEFF 		bl	Demo_WaitMoveDone
+ 1026              	.LVL63:
+ 144:Core/Src/main.c ****     printf("DRV_STATUS = 0x%08lX%s%s%s\r\n", drv_status,
+ 1027              		.loc 1 144 5 view .LVU267
+ 144:Core/Src/main.c ****     printf("DRV_STATUS = 0x%08lX%s%s%s\r\n", drv_status,
+ 1028              		.loc 1 144 27 is_stmt 0 view .LVU268
+ 1029 00a8 0021     		movs	r1, #0
+ 1030 00aa 6F20     		movs	r0, #111
+ 1031 00ac FFF7FEFF 		bl	tmc5160_read
+ 1032              	.LVL64:
+ 1033 00b0 0146     		mov	r1, r0
+ 1034              	.LVL65:
+ 145:Core/Src/main.c ****            (drv_status & (1u << 26)) ? " [OVERTEMP-WARN]" : "",
+ 1035              		.loc 1 145 5 is_stmt 1 view .LVU269
+ 1036 00b2 10F0806F 		tst	r0, #67108864
+ 1037 00b6 D0D0     		beq	.L52
+ 1038 00b8 0C4A     		ldr	r2, .L57+36
+ 1039              	.L48:
+ 145:Core/Src/main.c ****            (drv_status & (1u << 26)) ? " [OVERTEMP-WARN]" : "",
+ 1040              		.loc 1 145 5 is_stmt 0 discriminator 4 view .LVU270
+ 1041 00ba 11F0007F 		tst	r1, #33554432
+ 1042 00be CED0     		beq	.L53
+ 145:Core/Src/main.c ****            (drv_status & (1u << 26)) ? " [OVERTEMP-WARN]" : "",
+ 1043              		.loc 1 145 5 view .LVU271
+ 1044 00c0 0B4B     		ldr	r3, .L57+40
+ 1045 00c2 CDE7     		b	.L49
+ 1046              	.L56:
+ 145:Core/Src/main.c ****            (drv_status & (1u << 26)) ? " [OVERTEMP-WARN]" : "",
+ 1047              		.loc 1 145 5 view .LVU272
+ 1048 00c4 0B48     		ldr	r0, .L57+44
+ 1049              	.LVL66:
+ 145:Core/Src/main.c ****            (drv_status & (1u << 26)) ? " [OVERTEMP-WARN]" : "",
+ 1050              		.loc 1 145 5 view .LVU273
+ 1051 00c6 CFE7     		b	.L50
+ 1052              	.L58:
+ 1053              		.align	2
+ 1054              	.L57:
+ 1055 00c8 34000000 		.word	.LC7
+ 1056 00cc 54000000 		.word	.LC8
+ 1057 00d0 84000000 		.word	.LC9
+ 1058 00d4 00000240 		.word	1073872896
+ 1059 00d8 C4000000 		.word	.LC10
+ 1060 00dc 00000000 		.word	.LC3
+ 1061 00e0 30010000 		.word	.LC13
+ 1062 00e4 EC000000 		.word	.LC11
+ 1063 00e8 18010000 		.word	.LC12
+ 1064 00ec 04000000 		.word	.LC4
+ 1065 00f0 18000000 		.word	.LC5
+ARM GAS  /tmp/ccBgdvey.s 			page 47
+
+
+ 1066 00f4 24000000 		.word	.LC6
+ 1067              	.LBE17:
+ 1068              		.cfi_endproc
+ 1069              	.LFE137:
+ 1071              		.global	huart2
+ 1072              		.global	hspi1
+ 1073              		.section	.bss.hspi1,"aw",%nobits
+ 1074              		.align	2
+ 1075              		.set	.LANCHOR1,. + 0
+ 1078              	hspi1:
+ 1079 0000 00000000 		.space	88
+ 1079      00000000 
+ 1079      00000000 
+ 1079      00000000 
+ 1079      00000000 
+ 1080              		.section	.bss.huart2,"aw",%nobits
+ 1081              		.align	2
+ 1082              		.set	.LANCHOR0,. + 0
+ 1085              	huart2:
+ 1086 0000 00000000 		.space	72
+ 1086      00000000 
+ 1086      00000000 
+ 1086      00000000 
+ 1086      00000000 
+ 1087              		.text
+ 1088              	.Letext0:
+ 1089              		.file 3 "/usr/lib/gcc/arm-none-eabi/10.3.1/include/stdint.h"
+ 1090              		.file 4 "Drivers/CMSIS/Device/ST/STM32F4xx/Include/stm32f446xx.h"
+ 1091              		.file 5 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_def.h"
+ 1092              		.file 6 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_rcc_ex.h"
+ 1093              		.file 7 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_rcc.h"
+ 1094              		.file 8 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_gpio.h"
+ 1095              		.file 9 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_dma.h"
+ 1096              		.file 10 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_spi.h"
+ 1097              		.file 11 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal_uart.h"
+ 1098              		.file 12 "Drivers/STM32F4xx_HAL_Driver/Inc/stm32f4xx_hal.h"
+ 1099              		.file 13 "Core/Inc/tmc5160.h"
+ 1100              		.file 14 "/usr/include/newlib/stdio.h"
+ 1101              		.file 15 "<built-in>"
+ARM GAS  /tmp/ccBgdvey.s 			page 48
+
+
+DEFINED SYMBOLS
+                            *ABS*:0000000000000000 main.c
+     /tmp/ccBgdvey.s:18     .text.MX_GPIO_Init:0000000000000000 $t
+     /tmp/ccBgdvey.s:25     .text.MX_GPIO_Init:0000000000000000 MX_GPIO_Init
+     /tmp/ccBgdvey.s:160    .text.MX_GPIO_Init:0000000000000090 $d
+     /tmp/ccBgdvey.s:167    .text.Demo_LED_Init:0000000000000000 $t
+     /tmp/ccBgdvey.s:173    .text.Demo_LED_Init:0000000000000000 Demo_LED_Init
+     /tmp/ccBgdvey.s:248    .text.Demo_LED_Init:0000000000000050 $d
+     /tmp/ccBgdvey.s:254    .rodata.Demo_WaitMoveDone.str1.4:0000000000000000 $d
+     /tmp/ccBgdvey.s:265    .text.Demo_WaitMoveDone:0000000000000000 $t
+     /tmp/ccBgdvey.s:271    .text.Demo_WaitMoveDone:0000000000000000 Demo_WaitMoveDone
+     /tmp/ccBgdvey.s:385    .text.Demo_WaitMoveDone:000000000000006c $d
+     /tmp/ccBgdvey.s:393    .text.__io_putchar:0000000000000000 $t
+     /tmp/ccBgdvey.s:400    .text.__io_putchar:0000000000000000 __io_putchar
+     /tmp/ccBgdvey.s:436    .text.__io_putchar:000000000000001c $d
+     /tmp/ccBgdvey.s:441    .text.Error_Handler:0000000000000000 $t
+     /tmp/ccBgdvey.s:448    .text.Error_Handler:0000000000000000 Error_Handler
+     /tmp/ccBgdvey.s:480    .text.MX_SPI1_Init:0000000000000000 $t
+     /tmp/ccBgdvey.s:486    .text.MX_SPI1_Init:0000000000000000 MX_SPI1_Init
+     /tmp/ccBgdvey.s:557    .text.MX_SPI1_Init:000000000000003c $d
+     /tmp/ccBgdvey.s:563    .text.Demo_USART2_Init:0000000000000000 $t
+     /tmp/ccBgdvey.s:569    .text.Demo_USART2_Init:0000000000000000 Demo_USART2_Init
+     /tmp/ccBgdvey.s:696    .text.Demo_USART2_Init:000000000000007c $d
+     /tmp/ccBgdvey.s:704    .text.SystemClock_Config:0000000000000000 $t
+     /tmp/ccBgdvey.s:711    .text.SystemClock_Config:0000000000000000 SystemClock_Config
+     /tmp/ccBgdvey.s:840    .text.SystemClock_Config:0000000000000084 $d
+     /tmp/ccBgdvey.s:846    .rodata.main.str1.4:0000000000000000 $d
+     /tmp/ccBgdvey.s:882    .text.main:0000000000000000 $t
+     /tmp/ccBgdvey.s:889    .text.main:0000000000000000 main
+     /tmp/ccBgdvey.s:1055   .text.main:00000000000000c8 $d
+     /tmp/ccBgdvey.s:1085   .bss.huart2:0000000000000000 huart2
+     /tmp/ccBgdvey.s:1078   .bss.hspi1:0000000000000000 hspi1
+     /tmp/ccBgdvey.s:1074   .bss.hspi1:0000000000000000 $d
+     /tmp/ccBgdvey.s:1081   .bss.huart2:0000000000000000 $d
+
+UNDEFINED SYMBOLS
+HAL_GPIO_WritePin
+HAL_GPIO_Init
+HAL_GetTick
+HAL_Delay
+tmc5160_position_reached
+HAL_GPIO_TogglePin
+tmc5160_get_position
+printf
+puts
+HAL_UART_Transmit
+HAL_SPI_Init
+HAL_UART_Init
+memset
+HAL_RCC_OscConfig
+HAL_RCC_ClockConfig
+HAL_Init
+tmc5160_read
+tmc5160_init
+tmc5160_move_to
